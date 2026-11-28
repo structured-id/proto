@@ -8,6 +8,7 @@ package sid.v1.admin;
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/ids/ids.proto";
 
 service SiteService {
   // Get site summary info.
@@ -33,12 +34,18 @@ message GetSiteInfoRequest {}
 message SiteInfo {
   string site_name = 1;
   string version = 2;
+  // The canonical domain of the installation's organization.
   string primary_domain = 3;
   string admin_contact = 4;
   // Quick stats.
   SiteStats stats = 5;
-  // Name of the server build serving the site (InstanceInfo.edition).
+  // Name of the server build serving the site (InstanceInfo.edition). It
+  // describes the software, not the organization.
   string edition = 6;
+  // The installation's organization, fixed when the installation was
+  // created. Read-only: renaming the site changes neither it nor the
+  // organization.
+  sid.v1.ids.OrgId organization_id = 7;
 }
 
 message SiteStats {
