@@ -945,9 +945,10 @@ message OpaqueZkppRegistrationStartRequest {
   // without an administrator holds and writes to its log at start. While that
   // claim is open it is the only registration admitted, whatever the
   // enrollment mode (REGISTRATION_RESTRICTED, requirement `instance_claim`,
-  // otherwise); the new profile becomes the first administrator and the token
-  // is consumed when the account commits. Ignored once the installation is
-  // claimed. Bearer secret: never logged or echoed.
+  // otherwise); the registration enrolls this sign-in for the administrative
+  // account the installation prepared, which becomes the first administrator,
+  // and the token is consumed when the account commits. Ignored once the
+  // installation is claimed. Bearer secret: never logged or echoed.
   optional string claim_token = 3;
   // Invite code an administrator issued. Required while the installation's
   // enrollment mode is invite-only; the account spends one use of it when it
@@ -1939,8 +1940,9 @@ message StartEmailRegistrationRequest {
   // registration commits.
   optional string invite_code = 2;
   // The installation's one-time claim token, while the installation has
-  // never been claimed: the account becomes its first administrator when it
-  // commits, which consumes the claim.
+  // never been claimed: the registration enrolls this sign-in for the
+  // administrative account the installation prepared, which becomes its
+  // first administrator when it commits; the commit consumes the claim.
   optional string claim_token = 3;
 }
 

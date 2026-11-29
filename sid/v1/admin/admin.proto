@@ -10,7 +10,9 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 import "google/api/annotations.proto";
+import "sid/v1/authn/auth.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/identity/identity.proto";
 import "sid/v1/ids/ids.proto";
@@ -18,15 +20,26 @@ import "sid/v1/ids/ids.proto";
 // AdminService provides privileged operations for instance administrators.
 // Every method runs only in the caller's own interactive session.
 service AdminService {
-  // Make the signed-in caller the first administrator of an unclaimed
-  // installation, with the claim token from the service log. The token is
-  // consumed in the same transaction. FAILED_PRECONDITION once the installation
-  // is claimed; PERMISSION_DENIED for a token that does not match.
-  rpc ClaimInstance(ClaimInstanceRequest) returns (google.protobuf.Empty) {
-    option idempotency_level = IDEMPOTENT;
+  // A signed-in caller holding the claim token of an unclaimed installation
+  // starts the sign-in enrollment of the installation's administrative
+  // account: the account the installation prepared for its first
+  // administrator, never the caller's own. The call opens the ordinary
+  // registration ceremony the request names and answers its regular
+  // continuation; the client goes on with that ceremony's own finish, which
+  // creates the account's sign-in, makes it the first administrator and
+  // consumes the token together. Nothing is claimed before that finish. The
+  // caller's account, sign-in and roles stay as they are.
+  // The claim alone admits this ceremony, up to its commit: an open
+  // enrollment mode or an invite never lets it create an ordinary account,
+  // and a ceremony whose claim another one completed first is refused.
+  // FAILED_PRECONDITION once the installation is claimed or where it offers
+  // no local claim; PERMISSION_DENIED for a token that does not match.
+  rpc ClaimInstance(ClaimInstanceRequest) returns (ClaimInstanceResponse) {
+    option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.retry) = {
-      ceremony: "the installation claim is single-use: its token opens only an unclaimed installation, so a repeat is refused and changes nothing"
+      ceremony: "each start opens its own pending operation or code session, and an email start sends a code; the claim is not completed and no right is assigned before the finish"
     };
     option (google.api.http) = { post: "/v1/admin/claim" body: "*" };
   }
@@ -79,9 +92,27 @@ service AdminService {
 // ── Instance claim ──
 
 message ClaimInstanceRequest {
-  // Instance claim token (`sidclaim_...`) the operator read from the service log
-  // of an installation that has no administrator. Bearer secret: never logged.
-  string claim_token = 1;
+  // The start of the registration ceremony that enrolls the administrative
+  // account's sign-in. Its `claim_token` is required here: the token the
+  // operator read from the service log of the unclaimed installation. Its
+  // `principal` becomes that account's login, so it differs from the
+  // caller's own. An invite code is ignored.
+  oneof start {
+    // A password sign-in: continue with OpaqueZkppRegistrationFinish.
+    sid.v1.authn.OpaqueZkppRegistrationStartRequest password = 1;
+    // An email code and a first passkey: continue with the email
+    // registration's verify and passkey steps.
+    sid.v1.authn.StartEmailRegistrationRequest email = 2;
+  }
+}
+
+message ClaimInstanceResponse {
+  // The continuation of the ceremony the request started, as its own start
+  // answers it.
+  oneof continuation {
+    sid.v1.authn.OpaqueZkppRegistrationStartResponse password = 1;
+    sid.v1.authn.StartEmailRegistrationResponse email = 2;
+  }
 }
 
 // ── Admin Update Profile ──
