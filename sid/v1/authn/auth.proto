@@ -1287,6 +1287,9 @@ message SignInContext {
   string client_name = 2;
 }
 
+// A token endpoint request (RFC 6749 §3.2). A DPoP proof is not a field of
+// it: the client sends exactly one `DPoP` header (gRPC metadata `dpop`),
+// which binds the issued tokens to its key (RFC 9449 §4.1, §5).
 message OAuth2TokenRequest {
   // Grant type. Determines which other fields are required. RFC 6749 §4.
   // "authorization_code": requires code, redirect_uri, code_verifier.
@@ -1319,58 +1322,55 @@ message OAuth2TokenRequest {
   // code_challenge from authorize step. Required when code_challenge was sent.
   // RFC 7636 §4.5.
   optional string code_verifier = 7;
-  // DPoP proof JWT binding the token to client's ephemeral key pair.
-  // If present, server issues DPoP-bound tokens instead of Bearer. RFC 9449 §4.
-  optional string dpop_proof = 8;
   // Requested scopes (space-separated). For refresh: must be subset of original.
   // RFC 6749 §3.3.
-  optional string scope = 9;
+  optional string scope = 8;
   // Signed JWT assertion for private_key_jwt client authentication.
   // Alternative to client_secret for confidential clients. RFC 7523 §2.2.
-  optional string client_assertion = 10;
+  optional string client_assertion = 9;
   // Assertion type URN. Must be "urn:ietf:params:oauth:client-assertion-type:jwt-bearer".
   // Required when client_assertion is present. RFC 7523 §2.2.
-  optional string client_assertion_type = 11;
+  optional string client_assertion_type = 10;
   // Subject token for token exchange (impersonation/delegation). The token
   // identifying the subject of the exchange (e.g., user's access_token).
   // Required for token-exchange grant. RFC 8693 §2.1.
-  optional string subject_token = 12;
+  optional string subject_token = 11;
   // Subject token type URN. "urn:ietf:params:oauth:token-type:access_token" or
   // "urn:ietf:params:oauth:token-type:id_token". RFC 8693 §2.1.
-  optional string subject_token_type = 13;
+  optional string subject_token_type = 12;
   // Handle of the OIDC issuer whose token endpoint received the request,
   // bound from the path `/i/{issuer_handle}/oauth2/token`; empty names the
   // installation's root-addressed base issuer. The client, and
   // every code or refresh token redeemed, must belong to this issuer; anything
   // issued in another context is refused as unknown before any side effect.
-  string issuer_handle = 14;
+  string issuer_handle = 13;
   // Device code from StartDeviceAuthorization, for the device_code grant
   // (RFC 8628 §3.4). Opaque; a code started under another issuer or client is
   // refused as `invalid_grant`.
-  optional string device_code = 15;
+  optional string device_code = 14;
   // Resource indicators (RFC 8707 §2), at most one distinct value. For
   // client_credentials it selects the resource as at OAuth2Authorize (empty =
   // the client's configured default). For a code, refresh token or device
   // code it may only repeat the resource the grant is bound to: another
   // resource is refused with `invalid_target`, never substituted (RFC 8707
   // §2.2). Refresh keeps the grant's resource.
-  repeated string resource = 16;
+  repeated string resource = 15;
   // Token exchange only: logical names of the target service (RFC 8693
   // §2.1), at most one distinct value. The name is a registered resource
   // indicator; with `resource` present both must name the same resource,
   // otherwise the request is refused with `invalid_target`.
-  repeated string audience = 17;
+  repeated string audience = 16;
   // Token exchange only: the type of token wanted (RFC 8693 §2.1). Absent or
   // "urn:ietf:params:oauth:token-type:access_token"; any other type is
   // refused with `invalid_request` (§2.2.2).
-  optional string requested_token_type = 18;
+  optional string requested_token_type = 17;
 }
 
 message OAuth2TokenResponse {
   // Access token (JWT or opaque). Bearer or DPoP-bound depending on request.
   string access_token = 1;
-  // Token type: "Bearer" (default) or "DPoP" (when dpop_proof was in request).
-  // RFC 6749 §5.1.
+  // Token type (RFC 6749 §5.1): "DPoP" when the request carried a valid
+  // proof in its `DPoP` header (RFC 9449 §5), "Bearer" otherwise.
   string token_type = 2;
   // Token lifetime in seconds. Client schedules refresh before expiry.
   int64 expires_in = 3;
