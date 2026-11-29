@@ -69,14 +69,17 @@ enum DeliveryFailureReason {
   DELIVERY_FAILURE_REASON_RECIPIENT_NOT_CONFIRMED = 2;
   // The recipient did not answer in time. The delivery may have reached it.
   DELIVERY_FAILURE_REASON_RECIPIENT_TIMEOUT = 3;
-  // No connection to the recipient was made.
+  // No connection to the recipient was made: nothing was sent.
   DELIVERY_FAILURE_REASON_RECIPIENT_UNREACHABLE = 4;
+  // A connection to the recipient was made and ended without an answer. The
+  // delivery may have reached it.
+  DELIVERY_FAILURE_REASON_RECIPIENT_ANSWER_LOST = 5;
   // The installation could not prepare the delivery: its own storage or
   // signing failed, or the stored delivery could not be read.
-  DELIVERY_FAILURE_REASON_NOT_PREPARED = 5;
+  DELIVERY_FAILURE_REASON_NOT_PREPARED = 6;
   // The attempt was started and its outcome was never recorded (its worker
   // stopped). The delivery may have reached the recipient.
-  DELIVERY_FAILURE_REASON_ATTEMPT_ABANDONED = 6;
+  DELIVERY_FAILURE_REASON_ATTEMPT_ABANDONED = 7;
 }
 
 // One failed delivery. It carries no payload, credential, user subject or
