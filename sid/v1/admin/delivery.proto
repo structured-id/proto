@@ -1,0 +1,126 @@
+// StructuredID Delivery Management Service
+// The failed deliveries of an installation: listing them and scheduling one
+// more attempt of one. Admin role required for all RPCs.
+syntax = "proto3";
+
+package sid.v1.admin;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "sid/v1/common/access.proto";
+import "sid/v1/common/operation.proto";
+
+// DeliveryManagementService administers the deliveries the installation owes
+// to other parties that ended failed: every attempt allowed was used, or the
+// recipient refused the delivery for good. It covers the delivery kinds
+// DeliveryKind names and no other work of the installation.
+service DeliveryManagementService {
+  // The failed deliveries of one kind, from the most recently failed. A
+  // delivery that fails while the listing is read may be absent from it;
+  // none is listed twice.
+  rpc ListDlqMessages(ListDlqRequest) returns (ListDlqResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (google.api.http) = { get: "/v1/admin/deliveries/dead" };
+  }
+
+  // Schedule one more attempt of a failed delivery. The same delivery, under
+  // its own identity and to its original recipient, is due again once; the
+  // recipient's registration is checked when the attempt is sent, and a
+  // delivery that fails that attempt is failed again and raises its alert
+  // again. Success means the attempt is scheduled, not that the recipient
+  // accepted it.
+  //
+  // A delivery that is not failed, or whose validity ended, is
+  // FAILED_PRECONDITION (DELIVERY_NOT_REPLAYABLE); an identifier that names
+  // no delivery of an administered kind is NOT_FOUND (DELIVERY_NOT_FOUND).
+  // A retry under the same operation context answers with the result the
+  // first call recorded and schedules nothing more, also when that attempt
+  // has failed since; another attempt takes a new command.
+  rpc ReplayDlqMessage(ReplayDlqRequest) returns (google.protobuf.Empty) {
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = {
+      post: "/v1/admin/deliveries/dead/{delivery_id}/replay"
+      body: "*"
+    };
+  }
+}
+
+// A kind of delivery this service administers.
+enum DeliveryKind {
+  DELIVERY_KIND_UNSPECIFIED = 0;
+  // An OpenID Connect Back-Channel Logout 1.0 logout token owed to a relying
+  // party for one of its sessions.
+  DELIVERY_KIND_BACKCHANNEL_LOGOUT = 1;
+}
+
+// Why the last attempt of a delivery failed, without the transport's own
+// text: that text can hold the recipient's address.
+enum DeliveryFailureReason {
+  DELIVERY_FAILURE_REASON_UNSPECIFIED = 0;
+  // The recipient answered that it will never accept this delivery
+  // (http_status holds its answer).
+  DELIVERY_FAILURE_REASON_RECIPIENT_REFUSED = 1;
+  // The recipient answered without confirming the delivery (http_status
+  // holds its answer).
+  DELIVERY_FAILURE_REASON_RECIPIENT_NOT_CONFIRMED = 2;
+  // The recipient did not answer in time. The delivery may have reached it.
+  DELIVERY_FAILURE_REASON_RECIPIENT_TIMEOUT = 3;
+  // No connection to the recipient was made.
+  DELIVERY_FAILURE_REASON_RECIPIENT_UNREACHABLE = 4;
+  // The installation could not prepare the delivery: its own storage or
+  // signing failed, or the stored delivery could not be read.
+  DELIVERY_FAILURE_REASON_NOT_PREPARED = 5;
+  // The attempt was started and its outcome was never recorded (its worker
+  // stopped). The delivery may have reached the recipient.
+  DELIVERY_FAILURE_REASON_ATTEMPT_ABANDONED = 6;
+}
+
+// One failed delivery. It carries no payload, credential, user subject or
+// session identifier.
+message DlqMessage {
+  // The delivery: an opaque reference, exactly as ListDlqMessages answers
+  // it. It stays the same across attempts and replays.
+  bytes delivery_id = 1;
+  // What is delivered.
+  DeliveryKind kind = 2;
+  // Attempts made so far, replayed ones included.
+  uint32 attempts = 3;
+  // When the last attempt failed and ended the delivery.
+  google.protobuf.Timestamp failed_at = 4;
+  // Why that attempt failed.
+  DeliveryFailureReason reason = 5;
+  // The recipient's HTTP status of that attempt, when it answered; 0
+  // otherwise.
+  uint32 http_status = 6;
+  // That attempt's outcome is not known: the delivery may have reached the
+  // recipient although no confirmation was received.
+  bool ambiguous = 7;
+  // For a back-channel logout, the client_id of the relying party it is owed
+  // to; empty when the stored delivery could not be read.
+  string client_id = 8;
+}
+
+message ListDlqRequest {
+  // The kind to list; required.
+  DeliveryKind kind = 1;
+  // Most deliveries to answer; 0 is the server default, and a larger value
+  // than the server's maximum is answered with that maximum.
+  int32 page_size = 2;
+  // The next_page_token of the page before; empty for the first page.
+  string page_token = 3;
+}
+
+message ListDlqResponse {
+  repeated DlqMessage messages = 1;
+  // The token of the next page; empty when this page is the last.
+  string next_page_token = 2;
+}
+
+message ReplayDlqRequest {
+  // The failed delivery, as ListDlqMessages answered it.
+  bytes delivery_id = 1;
+}

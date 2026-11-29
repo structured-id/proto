@@ -258,6 +258,8 @@ enum ErrorReason {
   PROVISIONING_CONNECTOR_NOT_FOUND = 134;
   // The installation has no entry connection with this handle.
   ENTRY_CONNECTION_NOT_FOUND = 135;
+  // No delivery of an administered kind has this identifier.
+  DELIVERY_NOT_FOUND = 139;
 
   // ── ALREADY_EXISTS (continued) ─────────────────────────────
 
@@ -289,6 +291,9 @@ enum ErrorReason {
   // A newer settings revision is already held for the statement's entry:
   // the older statement has nothing left to deliver.
   SITE_ADMISSION_SUPERSEDED = 138;
+  // The delivery is not failed (it is due, running or done), or its validity
+  // ended: no further attempt of it can be scheduled.
+  DELIVERY_NOT_REPLAYABLE = 140;
 
   // ── UNKNOWN ────────────────────────────────────────────────
 
