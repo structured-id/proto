@@ -131,6 +131,9 @@ message OAuthClient {
   // requires it (`dpop.mode` REQUIRED) or the client registered it for itself.
   // It does not tell which of the two.
   bool dpop_bound_access_tokens = 27;
+  // The attributes the organization adds to this client's access tokens
+  // (see sid.v1.common.ClaimMapping), as stored.
+  repeated sid.v1.common.ClaimMapping claim_mappings = 28;
 }
 
 // How an issuer treats DPoP proofs (RFC 9449) at the token endpoint for one
@@ -168,6 +171,12 @@ message DpopSettings {
 message ClaimRequestList {
   // The requests; empty clears them.
   repeated sid.v1.common.ClaimRequest requests = 1;
+}
+
+// A client's claim mappings, set as a whole by an update.
+message ClaimMappingList {
+  // The mappings; empty clears them.
+  repeated sid.v1.common.ClaimMapping mappings = 1;
 }
 
 // The protected-resource role of an application: an API or application at
@@ -552,6 +561,13 @@ message ClientRoleSettings {
   // The client's DPoP settings (see DpopSettings); absent is the default
   // mode with the issuer's proof window.
   DpopSettings dpop = 9;
+  // The attributes added to the client's access tokens (see
+  // sid.v1.common.ClaimMapping). A mapping that breaks field ownership (a
+  // target the issuer owns, a holder's standard claim from another source or
+  // with a transform, a target named twice, an unknown source or condition,
+  // a transform with no kind) is INVALID_ARGUMENT, field `claim_mappings`,
+  // and nothing is created. Dynamic client registration sets none.
+  repeated sid.v1.common.ClaimMapping claim_mappings = 10;
 }
 
 // A list of URIs, set as a whole by an update.
@@ -653,6 +669,11 @@ message UpdateClientRoleRequest {
   // issuer's window); left out, they are unchanged. What the client
   // registered for itself (`dpop_bound_access_tokens`) is not changed here.
   optional DpopSettings dpop = 11;
+  // Replaces the claim mappings (see ClientRoleSettings); left out, they are
+  // unchanged, and an empty list clears them. A list that is refused
+  // (INVALID_ARGUMENT, field `claim_mappings`) changes nothing: the mappings
+  // stored before stay.
+  optional ClaimMappingList claim_mappings = 12;
 }
 
 // A client's default resource, set as a whole by an update.
