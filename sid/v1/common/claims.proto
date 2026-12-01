@@ -1,8 +1,64 @@
 // What a client asks for about a user: the claim requests it registers and
-// the authorization consent review offers.
+// the authorization consent review offers; and the attributes its
+// organization adds to the client's tokens.
 syntax = "proto3";
 
 package sid.v1.common;
+
+import "google/protobuf/empty.proto";
+
+// One static claim mapping of a client: a value added to the client's access
+// tokens under a claim name. Enrichment is additive: a mapping adds an
+// attribute nobody else produces and never writes a field the issuer owns.
+message ClaimMapping {
+  // Where the value comes from, one of three forms:
+  // `literal(TEXT)`, the text itself;
+  // `profile.metadata.KEY`, an attribute the organization keeps for the
+  // account under KEY;
+  // `profile.FIELD`, a field of the holder (`email`, `email_verified`,
+  // `phone_number`, `phone_number_verified`, `username`, `name`,
+  // `given_name`, `family_name`, `middle_name`), taken only from the value
+  // the holder approved for this client, never from the current Profile.
+  // Any other form is refused.
+  string source = 1;
+
+  // The claim name the value is added under. A field the issuer owns (`sub`,
+  // `aud`, `exp`, `scope`, `roles`, `cnf` and the rest of its protocol and
+  // identity fields) is refused, present in a token or not. A standard claim
+  // about the holder (OIDC Core 1.0 §5.1, for example `email`) is accepted
+  // only from the holder's field of that same claim and without a transform.
+  // Two mappings of one client never share a target.
+  string target = 2;
+
+  // Changes the value before it is added; absent adds it as it is.
+  ClaimTransform transform = 3;
+
+  // Adds the claim only when this holds: `scope:NAME`, the scope NAME was
+  // granted for the resource the token is issued for. Absent always adds it.
+  // Any other form is refused.
+  optional string when = 4;
+}
+
+// A built-in change of a mapped value. The set is closed. A transform sent
+// with no kind set is refused, never read as no transform.
+message ClaimTransform {
+  oneof kind {
+    // A string in upper case.
+    google.protobuf.Empty uppercase = 1;
+    // A string in lower case.
+    google.protobuf.Empty lowercase = 2;
+    // A list of objects as the list of their `name` values.
+    google.protobuf.Empty names_only = 3;
+    // A list of objects as the list of their `id` values.
+    google.protobuf.Empty ids_only = 4;
+    // A list of lists as one list.
+    google.protobuf.Empty flatten = 5;
+    // A string with this text before it.
+    string prefix = 6;
+    // A list of strings joined with this separator, which may be empty.
+    string join = 7;
+  }
+}
 
 // A claim a client asks for at registration, along the two orthogonal
 // dimensions of the consent review: how critical it is for login and
