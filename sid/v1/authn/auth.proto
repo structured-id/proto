@@ -711,10 +711,7 @@ service AuthService {
   // Generic step-up Phase 1: request challenge (WebAuthn). Skip for TOTP/recovery.
   rpc RequestStepUp(RequestStepUpRequest) returns (StepUpChallenge) {
     // Step-up elevates the user's own interactive session.
-    option (sid.v1.common.access) = { protected: {
-      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
-      scopes: ["account.write"]
-    } };
+    option (sid.v1.common.access) = { open: "the caller's own session, by its token or by the sign-in page's session cookie with its CSRF token" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
@@ -1285,6 +1282,24 @@ message SignInContext {
   // The requesting client's display name, as registered; empty when the
   // registration names none.
   string client_name = 2;
+  // Present only when this browser presents a live session of the request's
+  // own issuer whose authentication falls short of what this request
+  // requires: the page steps that session up (RequestStepUp, CompleteStepUp)
+  // instead of starting a new sign-in, then continues the same request.
+  // Absent for an ordinary sign-in, and always on a read without such a
+  // session: nothing about factors is disclosed by the request reference
+  // alone.
+  optional StepUpOffer step_up = 3;
+}
+
+// The step-up a live session may complete for one authorization request.
+message StepUpOffer {
+  // The methods that can satisfy this request, from the session's enrolled
+  // factors, its decay and the client's requirements (RequestStepUp computes
+  // the same set). Empty when no enrolled factor can: the existing
+  // enrollment, recovery or refusal policy then decides; an empty list never
+  // means the password suffices.
+  repeated StepUpMethod allowed_methods = 1;
 }
 
 // A token endpoint request (RFC 6749 §3.2). A DPoP proof is not a field of
@@ -2254,11 +2269,15 @@ message CompleteStepUpRequest {
   }
 }
 
-// Elevated session response.
+// Elevated session response. The rotated session credential is never in the
+// body: a browser receives it as its session cookie (Set-Cookie), a native
+// client in the response's `authorization` metadata; the old credential
+// gains nothing.
 message CompleteStepUpResponse {
-  string new_session_token = 1;     // Rotated token with elevated assurance
-  string acr = 2;                   // New assurance level (urn:sid:acr:elevated)
-  repeated string amr = 3;          // Updated auth methods
+  // Server-confirmed assurance after this completion (urn:sid:acr:*).
+  string acr = 1;
+  // Methods actually verified for this session.
+  repeated string amr = 2;
 }
 
 // ══════════════════════════════════════════════════════════════════════════
