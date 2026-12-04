@@ -1300,6 +1300,10 @@ message StepUpOffer {
   // enrollment, recovery or refusal policy then decides; an empty list never
   // means the password suffices.
   repeated StepUpMethod allowed_methods = 1;
+  // The session's CSRF token, which the page echoes in `x-csrf-token` on
+  // RequestStepUp and CompleteStepUp. Returned only to this origin-checked
+  // read of the live session; CompleteStepUp replaces it with the cookie.
+  string browser_csrf = 2;
 }
 
 // A token endpoint request (RFC 6749 §3.2). A DPoP proof is not a field of
