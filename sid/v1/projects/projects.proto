@@ -139,6 +139,13 @@ message OAuthClient {
   // Back-Channel Logout 1.0 §2.8 leaves retrying to the issuer). A delivery
   // takes the budget in effect when it became owed and keeps it.
   uint32 backchannel_logout_retries = 29;
+  // Where logout tokens for this client are posted (OIDC Back-Channel Logout
+  // 1.0 §2.2 `backchannel_logout_uri`); absent, no back-channel logout is sent
+  // to it.
+  optional string backchannel_logout_uri = 30;
+  // Whether the client requires each logout token to name the session (§2.2
+  // `backchannel_logout_session_required`).
+  bool backchannel_logout_session_required = 31;
 }
 
 // How an issuer treats DPoP proofs (RFC 9449) at the token endpoint for one
@@ -578,6 +585,19 @@ message ClientRoleSettings {
   // 2147483646 is INVALID_ARGUMENT, field `backchannel_logout_retries`, and
   // nothing is created.
   optional uint32 backchannel_logout_retries = 11;
+  // The back-channel logout endpoint (see OAuthClient.backchannel_logout_uri):
+  // an absolute https URL without a fragment, its query kept. Anything else
+  // is INVALID_ARGUMENT, field `backchannel_logout.uri`, and nothing is
+  // created. Absent, the client gets no back-channel logout.
+  optional BackchannelLogout backchannel_logout = 12;
+}
+
+// A client's back-channel logout endpoint, set as a whole.
+message BackchannelLogout {
+  // The endpoint; empty removes it.
+  string uri = 1;
+  // See OAuthClient.backchannel_logout_session_required.
+  bool session_required = 2;
 }
 
 // A list of URIs, set as a whole by an update.
@@ -687,6 +707,11 @@ message UpdateClientRoleRequest {
   // Replaces the back-channel logout retry budget (see ClientRoleSettings);
   // left out, it is unchanged. Deliveries already owed keep their budget.
   optional uint32 backchannel_logout_retries = 13;
+  // Replaces the back-channel logout endpoint (see ClientRoleSettings); left
+  // out, it is unchanged, and an empty `uri` removes it. The issuer, client
+  // identifier and credentials stay. A delivery already owed is sent to the
+  // endpoint registered when it is attempted, and is not sent once removed.
+  optional BackchannelLogout backchannel_logout = 14;
 }
 
 // A client's default resource, set as a whole by an update.
