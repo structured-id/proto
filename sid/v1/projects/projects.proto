@@ -134,6 +134,11 @@ message OAuthClient {
   // The attributes the organization adds to this client's access tokens
   // (see sid.v1.common.ClaimMapping), as stored.
   repeated sid.v1.common.ClaimMapping claim_mappings = 28;
+  // How many times a back-channel logout to this client is attempted again
+  // after its first attempt before the delivery is kept as failed (OIDC
+  // Back-Channel Logout 1.0 §2.8 leaves retrying to the issuer). A delivery
+  // takes the budget in effect when it became owed and keeps it.
+  uint32 backchannel_logout_retries = 29;
 }
 
 // How an issuer treats DPoP proofs (RFC 9449) at the token endpoint for one
@@ -568,6 +573,11 @@ message ClientRoleSettings {
   // a transform with no kind) is INVALID_ARGUMENT, field `claim_mappings`,
   // and nothing is created. Dynamic client registration sets none.
   repeated sid.v1.common.ClaimMapping claim_mappings = 10;
+  // The back-channel logout retry budget (see
+  // OAuthClient.backchannel_logout_retries); absent is 5. More than
+  // 2147483646 is INVALID_ARGUMENT, field `backchannel_logout_retries`, and
+  // nothing is created.
+  optional uint32 backchannel_logout_retries = 11;
 }
 
 // A list of URIs, set as a whole by an update.
@@ -674,6 +684,9 @@ message UpdateClientRoleRequest {
   // (INVALID_ARGUMENT, field `claim_mappings`) changes nothing: the mappings
   // stored before stay.
   optional ClaimMappingList claim_mappings = 12;
+  // Replaces the back-channel logout retry budget (see ClientRoleSettings);
+  // left out, it is unchanged. Deliveries already owed keep their budget.
+  optional uint32 backchannel_logout_retries = 13;
 }
 
 // A client's default resource, set as a whole by an update.
