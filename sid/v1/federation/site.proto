@@ -20,6 +20,7 @@ package sid.v1.federation;
 
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -28,6 +29,7 @@ import "sid/v1/ids/ids.proto";
 service FederationSiteService {
   // What to take to the platform to have this installation enrolled.
   rpc PrepareSiteEnrollment(PrepareSiteEnrollmentRequest) returns (SiteEnrollmentRequest) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = {
@@ -45,6 +47,7 @@ service FederationSiteService {
   // addresses the installation is entered at. A renewal replaces the one
   // held.
   rpc HoldSiteCertificate(HoldSiteCertificateRequest) returns (FederationSite) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = {
@@ -60,6 +63,7 @@ service FederationSiteService {
   // verified again on every call: one the platform withdrew is refused
   // (FAILED_PRECONDITION), not answered as a site.
   rpc GetFederationSite(GetFederationSiteRequest) returns (FederationSiteState) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = {get: "/v1/admin/federation-site"};
@@ -69,6 +73,7 @@ service FederationSiteService {
   // its entries, as the login settings stand now. Nothing is stored: each
   // call signs the settings in force at that moment.
   rpc SignSiteAdmission(SignSiteAdmissionRequest) returns (SiteAdmission) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = {
