@@ -10,6 +10,7 @@ import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "google/api/httpbody.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 
 // ScimService implements SCIM 2.0 inbound provisioning (HR → SID).
@@ -22,6 +23,7 @@ service ScimService {
   // Create a new corporate profile via SCIM provisioning. Its userName is
   // unique (RFC 7644 §3.3): a repeat is refused and adds nothing.
   rpc CreateUser(ScimCreateUserRequest) returns (ScimUser) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -31,18 +33,21 @@ service ScimService {
 
   // Retrieve a user by SID profile ID.
   rpc GetUser(ScimGetUserRequest) returns (ScimUser) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
 
   // List/search users with optional SCIM filter.
   rpc ListUsers(ScimListUsersRequest) returns (ScimListUsersResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
 
   // Full replacement of user attributes.
   rpc ReplaceUser(ScimReplaceUserRequest) returns (ScimUser) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -52,6 +57,7 @@ service ScimService {
 
   // Partial update via SCIM PATCH operations (RFC 7644 §3.5.2).
   rpc PatchUser(ScimPatchUserRequest) returns (ScimUser) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -61,6 +67,7 @@ service ScimService {
 
   // Deactivate a corporate profile (soft delete).
   rpc DeleteUser(ScimDeleteUserRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -72,6 +79,7 @@ service ScimService {
 
   // Create a new group.
   rpc CreateGroup(ScimCreateGroupRequest) returns (ScimGroup) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -81,12 +89,14 @@ service ScimService {
 
   // Retrieve a group by ID.
   rpc GetGroup(ScimGetGroupRequest) returns (ScimGroup) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
 
   // List/search groups with optional SCIM filter.
   rpc ListGroups(ScimListGroupsRequest) returns (ScimListGroupsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
@@ -94,6 +104,7 @@ service ScimService {
   // Full replacement of a group's attributes and of the calling source's
   // members of it (RFC 7644 §3.5.1).
   rpc ReplaceGroup(ScimReplaceGroupRequest) returns (ScimGroup) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -103,6 +114,7 @@ service ScimService {
 
   // Partial update via SCIM PATCH operations.
   rpc PatchGroup(ScimPatchGroupRequest) returns (ScimGroup) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -112,6 +124,7 @@ service ScimService {
 
   // Delete a group.
   rpc DeleteGroup(ScimDeleteGroupRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -123,18 +136,21 @@ service ScimService {
 
   // SCIM service provider configuration.
   rpc GetServiceProviderConfig(ScimGetServiceProviderConfigRequest) returns (ScimServiceProviderConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
 
   // SCIM resource type definitions.
   rpc GetResourceTypes(ScimGetResourceTypesRequest) returns (ScimResourceTypesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
 
   // SCIM schema definitions.
   rpc GetSchemas(ScimGetSchemasRequest) returns (ScimSchemasResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
   }
@@ -149,6 +165,7 @@ service ScimService {
 service ScimProtocolService {
   // Create a user (RFC 7644 §3.3).
   rpc CreateUser(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -159,6 +176,7 @@ service ScimProtocolService {
 
   // Read a user (RFC 7644 §3.4.1).
   rpc GetUser(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/Users/{id}" };
@@ -166,6 +184,7 @@ service ScimProtocolService {
 
   // Query users (RFC 7644 §3.4.2).
   rpc ListUsers(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/Users" };
@@ -173,6 +192,7 @@ service ScimProtocolService {
 
   // Replace a user (RFC 7644 §3.5.1).
   rpc ReplaceUser(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -183,6 +203,7 @@ service ScimProtocolService {
 
   // Modify a user (RFC 7644 §3.5.2).
   rpc PatchUser(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -193,6 +214,7 @@ service ScimProtocolService {
 
   // Delete a user (RFC 7644 §3.6).
   rpc DeleteUser(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -203,6 +225,7 @@ service ScimProtocolService {
 
   // Create a group (RFC 7644 §3.3).
   rpc CreateGroup(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -213,6 +236,7 @@ service ScimProtocolService {
 
   // Read a group (RFC 7644 §3.4.1).
   rpc GetGroup(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/Groups/{id}" };
@@ -220,6 +244,7 @@ service ScimProtocolService {
 
   // Query groups (RFC 7644 §3.4.2).
   rpc ListGroups(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/Groups" };
@@ -227,6 +252,7 @@ service ScimProtocolService {
 
   // Replace a group (RFC 7644 §3.5.1).
   rpc ReplaceGroup(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -237,6 +263,7 @@ service ScimProtocolService {
 
   // Modify a group (RFC 7644 §3.5.2).
   rpc PatchGroup(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -247,6 +274,7 @@ service ScimProtocolService {
 
   // Delete a group (RFC 7644 §3.6).
   rpc DeleteGroup(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (sid.v1.common.retry) = {
@@ -257,6 +285,7 @@ service ScimProtocolService {
 
   // The service provider configuration (RFC 7644 §4, RFC 7643 §5).
   rpc GetServiceProviderConfig(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/ServiceProviderConfig" };
@@ -264,6 +293,7 @@ service ScimProtocolService {
 
   // The resource types (RFC 7644 §4, RFC 7643 §6).
   rpc GetResourceTypes(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/ResourceTypes" };
@@ -271,6 +301,7 @@ service ScimProtocolService {
 
   // The schemas (RFC 7644 §4, RFC 7643 §7).
   rpc GetSchemas(ScimHttpRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7644 §2: a provisioning connector authenticates with its own credential, checked with the action by the connector verifier" };
     option (google.api.http) = { get: "/scim/v2/Schemas" };

@@ -9,6 +9,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/identity/identity.proto";
 import "sid/v1/ids/ids.proto";
@@ -137,6 +138,7 @@ service AccountService {
 
   // List all active consents for the current profile.
   rpc ListConsents(ListConsentsRequest) returns (ListConsentsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -147,6 +149,7 @@ service AccountService {
 
   // Get claim-level detail for a specific consent.
   rpc GetConsentDetail(GetConsentDetailRequest) returns (GetConsentDetailResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -157,6 +160,7 @@ service AccountService {
 
   // Update consent for a single claim (grant or deny).
   rpc UpdateClaimConsent(UpdateClaimConsentRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -170,6 +174,7 @@ service AccountService {
   // answers as the first disconnection; a new one of a disconnected site is
   // NOT_FOUND.
   rpc DisconnectSite(DisconnectSiteRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -183,6 +188,7 @@ service AccountService {
 
   // List activity events with optional filters.
   rpc ListActivityEvents(ListActivityEventsRequest) returns (ListActivityEventsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -193,6 +199,7 @@ service AccountService {
 
   // Get full details for a single event.
   rpc GetActivityEventDetail(GetActivityEventDetailRequest) returns (ActivityEvent) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -204,6 +211,7 @@ service AccountService {
   // Report suspicious activity ("This wasn't me").
   // Side effects: revoke associated session, mark as disputed.
   rpc ReportSuspiciousEvent(ReportSuspiciousEventRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -217,6 +225,7 @@ service AccountService {
 
   // List all linked upstream identity provider accounts.
   rpc ListLinkedAccounts(google.protobuf.Empty) returns (ListLinkedAccountsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -227,6 +236,7 @@ service AccountService {
 
   // Initiate linking to an upstream IdP. Returns a redirect URL.
   rpc LinkAccount(LinkAccountRequest) returns (LinkAccountResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -240,6 +250,7 @@ service AccountService {
 
   // Unlink an upstream IdP account. Blocked if this is the only login method.
   rpc UnlinkAccount(UnlinkAccountRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -251,6 +262,7 @@ service AccountService {
 
   // Force re-authentication with the upstream IdP to refresh tokens/claims.
   rpc ReauthenticateLink(ReauthenticateLinkRequest) returns (ReauthenticateLinkResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -266,6 +278,7 @@ service AccountService {
 
   // List applications available for SSO quick-launch.
   rpc ListAvailableApps(google.protobuf.Empty) returns (ListAvailableAppsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -277,6 +290,7 @@ service AccountService {
   // Launch SSO redirect to an application: a sign-in the user starts in
   // their own session.
   rpc LaunchApp(LaunchAppRequest) returns (LaunchAppResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -292,6 +306,7 @@ service AccountService {
 
   // Get notification delivery preferences for the current profile.
   rpc GetNotificationPreferences(google.protobuf.Empty) returns (NotificationPreferences) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -303,6 +318,7 @@ service AccountService {
   // Update notification delivery preferences.
   // Security-critical categories cannot be disabled (server enforces).
   rpc UpdateNotificationPreferences(UpdateNotificationPreferencesRequest) returns (NotificationPreferences) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -316,6 +332,7 @@ service AccountService {
 
   // Get current passwordless status and requirement checks.
   rpc GetPasswordlessStatus(google.protobuf.Empty) returns (PasswordlessStatus) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -327,6 +344,7 @@ service AccountService {
   // Enable passwordless mode: removes OPAQUE credential (password hash).
   // Requires step-up authentication. Blocked unless all requirements are met.
   rpc EnablePasswordless(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -338,6 +356,7 @@ service AccountService {
 
   // Disable passwordless mode: triggers password enrollment flow.
   rpc DisablePasswordless(google.protobuf.Empty) returns (DisablePasswordlessResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -351,6 +370,7 @@ service AccountService {
 
   // Add a phone number to the current profile.
   rpc AddPhone(AddPhoneRequest) returns (sid.v1.identity.ProfilePhone) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -363,6 +383,7 @@ service AccountService {
   // Remove a phone number from the current profile. A retry answers as the
   // first removal; a new removal of a removed phone is NOT_FOUND.
   rpc RemovePhone(RemovePhoneRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -375,6 +396,7 @@ service AccountService {
   // Update a phone number's label or capabilities. Only the given settings
   // are written.
   rpc UpdatePhone(UpdatePhoneRequest) returns (sid.v1.identity.ProfilePhone) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -386,6 +408,7 @@ service AccountService {
 
   // Set a phone as the primary phone for this profile.
   rpc SetPrimaryPhone(SetPrimaryPhoneRequest) returns (sid.v1.identity.ProfilePhone) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -397,6 +420,7 @@ service AccountService {
 
   // List all phone numbers for the current profile.
   rpc ListPhones(google.protobuf.Empty) returns (ListPhonesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]
@@ -409,6 +433,7 @@ service AccountService {
 
   // Add an email address to the current profile.
   rpc AddEmail(AddEmailRequest) returns (sid.v1.identity.ProfileEmail) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -421,6 +446,7 @@ service AccountService {
   // Remove an email address from the current profile. A retry answers as the
   // first removal; a new removal of a removed address is NOT_FOUND.
   rpc RemoveEmail(RemoveEmailRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -432,6 +458,7 @@ service AccountService {
 
   // Update an email address's label. Only the given settings are written.
   rpc UpdateEmail(UpdateEmailRequest) returns (sid.v1.identity.ProfileEmail) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -443,6 +470,7 @@ service AccountService {
 
   // Set an email as the primary email for this profile.
   rpc SetPrimaryEmail(SetPrimaryEmailRequest) returns (sid.v1.identity.ProfileEmail) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -454,6 +482,7 @@ service AccountService {
 
   // List all email addresses for the current profile.
   rpc ListEmails(google.protobuf.Empty) returns (ListEmailsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API, CREDENTIAL_KIND_IMPERSONATION]

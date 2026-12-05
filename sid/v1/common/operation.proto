@@ -10,6 +10,7 @@ import "google/api/annotations.proto";
 import "google/protobuf/descriptor.proto";
 import "google/protobuf/timestamp.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 
 // The retry rule of one method.
 message RetryRule {
@@ -55,6 +56,7 @@ service OperationService {
   // across every retry. Open to every caller: a period conveys no
   // permission and selects no issuer, tenant or store.
   rpc GetOperationPeriod(GetOperationPeriodRequest) returns (OperationPeriod) {
+    option (maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (access) = { open: "a period conveys no permission and selects no issuer, tenant or store" };
     option (retry) = {

@@ -16,6 +16,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -27,6 +28,7 @@ service EnrollmentService {
   // The enrollment policy in force: the stored one, else the defaults, with
   // the mode the deployment pins.
   rpc GetEnrollmentPolicy(google.protobuf.Empty) returns (EnrollmentPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "the registration page reads the policy before anyone has an account" };
     option (google.api.http) = { get: "/v1/admin/enrollment/policy" };
@@ -36,6 +38,7 @@ service EnrollmentService {
   // it was taken. Public: while the claim is open, the registration page asks
   // for the claim token.
   rpc GetInstanceStatus(google.protobuf.Empty) returns (InstanceStatus) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "the registration page asks for the claim token before anyone has an account" };
     option (google.api.http) = { get: "/v1/admin/enrollment/instance-status" };
@@ -48,6 +51,7 @@ service EnrollmentService {
   // a domain-restricted policy without a domain or an allowed domain that is
   // no domain name.
   rpc UpdateEnrollmentPolicy(UpdateEnrollmentPolicyRequest) returns (EnrollmentPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -61,6 +65,7 @@ service EnrollmentService {
 
   // Create a new invite code.
   rpc CreateInvite(CreateInviteRequest) returns (Invite) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -72,6 +77,7 @@ service EnrollmentService {
 
   // List invite codes (paginated, filterable by status).
   rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -82,6 +88,7 @@ service EnrollmentService {
 
   // One invite. NOT_FOUND for an unknown id.
   rpc GetInvite(GetInviteRequest) returns (Invite) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -93,6 +100,7 @@ service EnrollmentService {
   // The registrations that used an invite, oldest first, a page at a time.
   // NOT_FOUND for an unknown invite.
   rpc ListInviteRedemptions(ListInviteRedemptionsRequest) returns (ListInviteRedemptionsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -103,6 +111,7 @@ service EnrollmentService {
 
   // Revoke an invite code (deactivate, cannot be used anymore).
   rpc RevokeInvite(RevokeInviteRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -116,6 +125,7 @@ service EnrollmentService {
 
   // Bulk-generate invite codes.
   rpc BulkCreateInvites(BulkCreateInvitesRequest) returns (BulkCreateInvitesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
@@ -129,6 +139,7 @@ service EnrollmentService {
 
   // Get registration statistics by source type for a given period.
   rpc GetRegistrationStats(GetRegistrationStatsRequest) returns (RegistrationStats) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/enrollment/stats" };

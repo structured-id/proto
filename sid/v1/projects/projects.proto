@@ -10,6 +10,7 @@ import "google/protobuf/empty.proto";
 import "sid/v1/authz/authz.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/claims.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
@@ -293,28 +294,33 @@ enum ApplicationType {
 service ProjectService {
   // Project CRUD.
   rpc CreateProject(CreateProjectRequest) returns (Project) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/projects" body: "*" };
   }
   rpc GetProject(GetProjectRequest) returns (Project) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/projects/{id.value}" };
   }
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/projects" };
   }
   rpc UpdateProject(UpdateProjectRequest) returns (Project) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { patch: "/v1/projects/{id.value}" body: "*" };
   }
   rpc DeleteProject(DeleteProjectRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -326,6 +332,7 @@ service ProjectService {
   // call created and an empty `client_secret`: the secret is shown once and
   // never stored in plaintext.
   rpc CreateApplication(CreateApplicationRequest) returns (CreateApplicationResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -335,16 +342,19 @@ service ProjectService {
     };
   }
   rpc GetApplication(GetApplicationRequest) returns (Application) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/applications/{id.value}" };
   }
   rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/projects/{project_id.value}/applications" };
   }
   rpc UpdateApplication(UpdateApplicationRequest) returns (Application) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -353,6 +363,7 @@ service ProjectService {
   // Removes the application: its client role and the client's access are
   // deleted, its resource role is retired and access to it ends.
   rpc DeleteApplication(DeleteApplicationRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -364,6 +375,7 @@ service ProjectService {
   // answers with the first call's result and an empty secret: the secret is
   // in the first response only.
   rpc AddClientRole(AddClientRoleRequest) returns (CreateApplicationResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -373,6 +385,7 @@ service ProjectService {
     };
   }
   rpc UpdateClientRole(UpdateClientRoleRequest) returns (Application) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -382,6 +395,7 @@ service ProjectService {
   // Protected-resource role. Its indicator is unique: a new addition of a
   // taken indicator is refused and adds nothing.
   rpc AddResourceRole(AddResourceRoleRequest) returns (Application) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -391,6 +405,7 @@ service ProjectService {
     };
   }
   rpc UpdateResourceRole(UpdateResourceRoleRequest) returns (ProtectedResource) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -399,6 +414,7 @@ service ProjectService {
 
   // Client-to-resource access.
   rpc SetResourceAccess(SetResourceAccessRequest) returns (ResourceAccess) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -408,6 +424,7 @@ service ProjectService {
     };
   }
   rpc RemoveResourceAccess(RemoveResourceAccessRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -416,6 +433,7 @@ service ProjectService {
     };
   }
   rpc ListResourceAccess(ListResourceAccessRequest) returns (ListResourceAccessResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = {
@@ -426,12 +444,14 @@ service ProjectService {
 
   // Roles within project (uses Role type from authz.proto).
   rpc AddRole(AddRoleRequest) returns (sid.v1.authz.Role) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/projects/{project_id.value}/roles" body: "*" };
   }
   rpc RemoveRole(RemoveRoleRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -448,6 +468,7 @@ service ProjectService {
   // as safely retryable. A registration creates a client, never a resource or
   // access to one.
   rpc RegisterClient(RegisterClientRequest) returns (RegisterClientResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.access) = { open: "RFC 7591 §3: dynamic registration, admitted by the issuer's registration policy and its initial access token" };
     option (sid.v1.common.retry) = {
@@ -455,10 +476,12 @@ service ProjectService {
     };
   }
   rpc GetRegisteredClient(GetRegisteredClientRequest) returns (OAuthClient) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "RFC 7592 §2: the client's registration access token authenticates the call" };
   }
   rpc UpdateRegisteredClient(UpdateRegisteredClientRequest) returns (OAuthClient) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7592 §2: the client's registration access token authenticates the call" };
     option (sid.v1.common.retry) = {
@@ -466,6 +489,7 @@ service ProjectService {
     };
   }
   rpc DeleteRegisteredClient(DeleteRegisteredClientRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "RFC 7592 §2: the client's registration access token authenticates the call" };
     option (sid.v1.common.retry) = {
@@ -477,17 +501,20 @@ service ProjectService {
   // A retry answers with the token the first call created and an empty
   // `token_value`: the bearer value is shown once and never stored.
   rpc CreateInitialAccessToken(CreateInitialAccessTokenRequest) returns (CreateInitialAccessTokenResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/projects/{project_id.value}/iat" body: "*" };
   }
   rpc ListInitialAccessTokens(ListInitialAccessTokensRequest) returns (ListInitialAccessTokensResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/projects/{project_id.value}/iat" };
   }
   rpc RevokeInitialAccessToken(RevokeInitialAccessTokenRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
