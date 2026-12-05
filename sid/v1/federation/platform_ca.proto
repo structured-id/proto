@@ -10,6 +10,7 @@ package sid.v1.federation;
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "google/api/httpbody.proto";
 
 // PlatformCaService publishes the admitted platform CA set and, separately,
@@ -21,6 +22,8 @@ service PlatformCaService {
   rpc GetPlatformCas(GetPlatformCasRequest) returns (PlatformCas) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "public trust material: the platform CA set and its revocation list" };
+    // Recipients verify issued credentials under it, in every level.
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
     option (google.api.http) = { get: "/.well-known/sid-ca/index.json" };
   }
 
@@ -37,6 +40,8 @@ service PlatformCaService {
   rpc GetPlatformCaCrl(GetPlatformCaCrlRequest) returns (google.api.HttpBody) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { open: "public trust material: the platform CA set and its revocation list" };
+    // The status recipients check an issued credential against.
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
     option (google.api.http) = { get: "/.well-known/sid-ca/{generation}/crl" };
   }
 }
