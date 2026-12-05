@@ -9,6 +9,7 @@ package sid.v1.admin;
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -16,11 +17,13 @@ service SecurityService {
   // ── Password Policy ──
 
   rpc GetPasswordPolicy(GetPasswordPolicyRequest) returns (PasswordPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/password-policy" };
   }
   rpc UpdatePasswordPolicy(PasswordPolicy) returns (PasswordPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -30,11 +33,13 @@ service SecurityService {
   // ── Brute Force Protection ──
 
   rpc GetBruteForceConfig(GetBruteForceConfigRequest) returns (BruteForceConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/brute-force" };
   }
   rpc UpdateBruteForceConfig(BruteForceConfig) returns (BruteForceConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -44,11 +49,13 @@ service SecurityService {
   // ── Security Headers ──
 
   rpc GetSecurityHeaders(GetSecurityHeadersRequest) returns (SecurityHeaders) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/headers" };
   }
   rpc UpdateSecurityHeaders(SecurityHeaders) returns (SecurityHeaders) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -58,11 +65,13 @@ service SecurityService {
   // ── Rate Limits ──
 
   rpc GetRateLimitConfig(GetRateLimitConfigRequest) returns (RateLimitConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/rate-limits" };
   }
   rpc GetRateLimitDashboard(GetRateLimitDashboardRequest) returns (RateLimitDashboard) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/rate-limits/dashboard" };
@@ -71,11 +80,13 @@ service SecurityService {
   // ── Anomaly Rules ──
 
   rpc ListAnomalyRules(ListAnomalyRulesRequest) returns (ListAnomalyRulesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/anomaly-rules" };
   }
   rpc GetAnomalyEventLog(GetAnomalyEventLogRequest) returns (AnomalyEventLog) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/anomaly-events" };
@@ -84,17 +95,20 @@ service SecurityService {
   // ── CAPTCHA ──
 
   rpc GetCaptchaConfig(GetCaptchaConfigRequest) returns (CaptchaConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/captcha" };
   }
   rpc UpdateCaptchaConfig(CaptchaConfig) returns (CaptchaConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { put: "/v1/admin/security/captcha" body: "*" };
   }
   rpc TestCaptchaProvider(TestCaptchaProviderRequest) returns (TestCaptchaProviderResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = {
@@ -106,11 +120,13 @@ service SecurityService {
   // ── Security Policy ──
 
   rpc GetSecurityPolicy(GetSecurityPolicyRequest) returns (SecurityPolicyResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/policy" };
   }
   rpc ListApplicationOverrides(ListApplicationOverridesRequest) returns (ListApplicationOverridesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/policy/overrides" };
@@ -119,6 +135,7 @@ service SecurityService {
   // Get effective policy for a specific application (org policy + app overrides merged).
   // Returns the combined policy that would be applied when a user logs in to this app.
   rpc GetEffectivePolicy(GetEffectivePolicyRequest) returns (SecurityPolicyResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/policy/effective/{client_id}" };
@@ -128,6 +145,7 @@ service SecurityService {
   // Returns what would happen if this user tried to log in to this app right now.
   // Used for admin debugging and policy preview.
   rpc EvaluateEnforcement(EvaluateEnforcementRequest) returns (EvaluateEnforcementResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/policy/evaluate" };
@@ -136,11 +154,13 @@ service SecurityService {
   // ── Network Policy ──
 
   rpc GetNetworkPolicy(GetNetworkPolicyRequest) returns (NetworkPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/network-policy" };
   }
   rpc UpdateNetworkPolicy(NetworkPolicy) returns (NetworkPolicy) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -150,11 +170,13 @@ service SecurityService {
   // ── Breach Detection ──
 
   rpc GetBreachDetectionConfig(GetBreachDetectionConfigRequest) returns (BreachDetectionConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/breach-detection" };
   }
   rpc UpdateBreachDetectionConfig(BreachDetectionConfig) returns (BreachDetectionConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -165,6 +187,7 @@ service SecurityService {
 
   // Run integrity verification across the layers this server checks.
   rpc RunIntegrityCheck(RunIntegrityCheckRequest) returns (IntegrityCheckResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { post: "/v1/admin/security/integrity/check" body: "*" };
@@ -175,6 +198,7 @@ service SecurityService {
   // List all admin-configured IP allowlist entries.
   // Allowlisted IPs/CIDRs override ALL negative IP intelligence labels.
   rpc ListIpAllowlistEntries(ListIpAllowlistEntriesRequest) returns (IpAllowlistResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/security/ip-allowlist" };
@@ -184,6 +208,7 @@ service SecurityService {
   // its description. A retry answers with the allowlist as the first call
   // left it and never adds the entry back after a later removal.
   rpc AddIpAllowlistEntry(AddIpAllowlistEntryRequest) returns (IpAllowlistResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -194,6 +219,7 @@ service SecurityService {
   // allowlist as the first call left it and never removes an entry added
   // again later.
   rpc RemoveIpAllowlistEntry(RemoveIpAllowlistEntryRequest) returns (IpAllowlistResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
