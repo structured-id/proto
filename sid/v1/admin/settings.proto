@@ -8,6 +8,7 @@ package sid.v1.admin;
 import "google/protobuf/empty.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -19,11 +20,13 @@ service RealmService {
   // ── General Settings ──
 
   rpc GetRealm(GetRealmRequest) returns (RealmSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm" };
   }
   rpc UpdateRealm(UpdateRealmRequest) returns (RealmSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -34,6 +37,7 @@ service RealmService {
   // the administration console is served. Every installation has them, so
   // the answer is always complete.
   rpc GetInstallationAddresses(google.protobuf.Empty) returns (InstallationAddresses) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/addresses" };
@@ -42,6 +46,7 @@ service RealmService {
   // the authority that serves the administrative API; the new console
   // address is served from the next request on.
   rpc UpdateInstallationAddresses(UpdateInstallationAddressesRequest) returns (InstallationAddresses) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -51,11 +56,13 @@ service RealmService {
   // ── Login Configuration ──
 
   rpc GetLoginSettings(GetLoginSettingsRequest) returns (LoginSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/login" };
   }
   rpc UpdateLoginSettings(UpdateLoginSettingsRequest) returns (LoginSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -65,11 +72,13 @@ service RealmService {
   // ── Email Configuration ──
 
   rpc GetEmailSettings(google.protobuf.Empty) returns (EmailSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/email" };
   }
   rpc UpdateEmailSettings(EmailSettings) returns (EmailSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -81,6 +90,7 @@ service RealmService {
   // be used is INVALID_STATE; a provider that refuses or does not answer is
   // DEPENDENCY_UNAVAILABLE with a RetryInfo delay.
   rpc TestEmailConnection(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = {
@@ -92,28 +102,33 @@ service RealmService {
   // ── Localization ──
 
   rpc GetLocalizationSettings(google.protobuf.Empty) returns (LocalizationSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/localization" };
   }
   rpc UpdateLocalizationSettings(LocalizationSettings) returns (LocalizationSettings) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { patch: "/v1/admin/realm/localization" body: "*" };
   }
   rpc ListTranslationOverrides(ListTranslationOverridesRequest) returns (ListTranslationOverridesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/localization/overrides" };
   }
   rpc SetTranslationOverride(SetTranslationOverrideRequest) returns (TranslationOverride) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { put: "/v1/admin/realm/localization/overrides/{locale}/{key}" body: "*" };
   }
   rpc DeleteTranslationOverride(DeleteTranslationOverrideRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -123,17 +138,20 @@ service RealmService {
   // ── Import / Export ──
 
   rpc ExportRealm(ExportRealmRequest) returns (ExportRealmResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/export" };
   }
   rpc ImportRealm(ImportRealmRequest) returns (ImportRealmResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/realm/import" body: "*" };
   }
   rpc PreviewImport(ImportRealmRequest) returns (ImportPreviewResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { post: "/v1/admin/realm/import/preview" body: "*" };
@@ -142,11 +160,13 @@ service RealmService {
   // ── Session Configuration ──
 
   rpc GetSessionConfig(google.protobuf.Empty) returns (SessionConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/sessions" };
   }
   rpc UpdateSessionConfig(SessionConfig) returns (SessionConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -155,6 +175,7 @@ service RealmService {
   // Where the installation's browser sign-in can be used: the domain scope
   // of its session cookie, with the base domain it derives from.
   rpc GetSessionCookieScope(google.protobuf.Empty) returns (SessionCookieScope) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/sessions/cookie-scope" };
@@ -164,6 +185,7 @@ service RealmService {
   // wide cookie keeps no access. A scope the base domain cannot carry (a
   // public suffix, an address) is refused with INVALID_ARGUMENT.
   rpc UpdateSessionCookieScope(UpdateSessionCookieScopeRequest) returns (SessionCookieScope) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -173,11 +195,13 @@ service RealmService {
   // ── Token Configuration ──
 
   rpc GetTokenConfig(google.protobuf.Empty) returns (TokenConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/realm/tokens" };
   }
   rpc UpdateTokenConfig(TokenConfig) returns (TokenConfig) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
@@ -191,11 +215,13 @@ service RealmService {
 
 service FeatureService {
   rpc ListFeatures(google.protobuf.Empty) returns (ListFeaturesResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/features" };
   }
   rpc SetFeature(SetFeatureRequest) returns (Feature) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
