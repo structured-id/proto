@@ -1,0 +1,59 @@
+// StructuredID reported application sessions
+// What recipient sites report to a Profile issuer about their own local
+// application sessions, and how the issuer shows it to the Profile's holder.
+// The site's record stays authoritative; the issuer holds only the reported
+// projection, and a local session that was never reported is unknown to it.
+syntax = "proto3";
+
+package sid.v1.authn;
+
+import "google/protobuf/timestamp.proto";
+import "sid/v1/ids/ids.proto";
+
+// What a recipient site observed of one local application session.
+enum ApplicationSessionState {
+  APPLICATION_SESSION_STATE_UNSPECIFIED = 0;
+  // The site signed the user in to this local session.
+  APPLICATION_SESSION_STATE_SIGNED_IN = 1;
+  // The site ended this local session; final for its reference.
+  APPLICATION_SESSION_STATE_SIGNED_OUT = 2;
+}
+
+// Whether a site has applied the issuer's termination of the issued session
+// a local application session belongs to.
+enum ApplicationTermination {
+  APPLICATION_TERMINATION_UNSPECIFIED = 0;
+  // The issued session is live at the issuer: nothing to apply.
+  APPLICATION_TERMINATION_NONE = 1;
+  // The issuer ended the issued session; the site has not yet confirmed
+  // applying it (delivery pending or being retried).
+  APPLICATION_TERMINATION_PENDING = 2;
+  // The site answered the addressed logout as applied (OIDC Back-Channel
+  // Logout 1.0 §2.8: 200 after invalidating the session).
+  APPLICATION_TERMINATION_CONFIRMED = 3;
+  // Delivery ended without the site's confirmation: refused, exhausted or no
+  // longer deliverable. Termination at the site is unknown.
+  APPLICATION_TERMINATION_UNCONFIRMED = 4;
+}
+
+// One local application session a site reported under a session the issuer
+// gave it, as the issuer shows it to the Profile's holder.
+message ReportedApplicationSession {
+  // The issued session the site reported this local session under
+  // (`Session.id` while it is live).
+  sid.v1.ids.SessionId session_id = 1;
+  // OAuth `client_id` (RFC 6749 §2.2) of the reporting site's client.
+  string client_id = 2;
+  // The site's opaque reference to its local session, as reported.
+  string application_session = 3;
+  // The last state the site reported; SIGNED_OUT is final.
+  ApplicationSessionState state = 4;
+  // When the site observed that state, by the site's clock.
+  google.protobuf.Timestamp observed_at = 5;
+  // When the issuer received the report that set the shown state. A report
+  // is evidence of the site's state at that time, not of current activity.
+  google.protobuf.Timestamp received_at = 6;
+  // Whether the site has applied the issuer's termination of the issued
+  // session; NONE while it is live.
+  ApplicationTermination termination = 7;
+}

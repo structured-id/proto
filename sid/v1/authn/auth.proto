@@ -9,6 +9,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/authn/native_session.proto";
+import "sid/v1/authn/reported_session.proto";
 import "sid/v1/authn/password_history.proto";
 import "sid/v1/authn/sign_in_entry.proto";
 import "sid/v1/common/access.proto";
@@ -233,6 +234,35 @@ service AuthService {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.retry) = {
       ceremony: "RFC 7009 §2.2: revoking a revoked or unknown token answers success and changes nothing"
+    };
+  }
+
+  // A recipient site reports a local sign-in or sign-out of one of its
+  // application sessions under a session this issuer gave it. The issuer
+  // keeps the report as a projection with its freshness; the site's own
+  // record stays authoritative, and an unreported local session is unknown
+  // to the issuer. The site authenticates as the client the session was
+  // issued to, by that client's registered method as at OAuth2Revoke; a
+  // public client, a bare `client_id` or knowledge of `sid` authenticates
+  // nothing (UNAUTHENTICATED, ErrorInfo reason AUTHENTICATION_FAILED, with
+  // `oauthError` `invalid_client`). A `sid` this issuer did not give the
+  // authenticated client is NOT_FOUND with reason SESSION_NOT_FOUND and
+  // changes nothing. A sign-in report for an issued session that has ended
+  // is FAILED_PRECONDITION with reason INVALID_STATE.
+  rpc ReportApplicationSession(ReportApplicationSessionRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.access) = { open: "the site authenticates as the client the session was issued to, by its registered method, and reports only that client's sessions" };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.retry) = {
+      ceremony: "a sign-out of a local session is final for it: a repeated, reordered or late report keeps it signed out, and a repeated sign-in report of a live one only refreshes its observation"
+    };
+    option (google.api.http) = {
+      post: "/i/{issuer_handle}/v1/application-sessions:report"
+      body: "*"
+      additional_bindings {
+        post: "/v1/application-sessions:report"
+        body: "*"
+      }
     };
   }
 
@@ -1491,6 +1521,40 @@ message OAuth2RevokeRequest {
   // Assertion type URN, "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
   // required with `client_assertion` (RFC 7523 §2.2).
   optional string client_assertion_type = 7;
+}
+
+message ReportApplicationSessionRequest {
+  // Handle of the OIDC issuer the report is for, bound from the path
+  // `/i/{issuer_handle}/v1/application-sessions:report`; empty names the
+  // installation's root-addressed base issuer.
+  string issuer_handle = 1;
+  // The external session identifier this issuer gave the client: the `sid`
+  // of the ID token it issued (OIDC Back-Channel Logout 1.0 §2.1).
+  string sid = 2;
+  // The site's opaque reference to one local application session under that
+  // issued session, unique for the client; never a cookie or credential.
+  // Several local sessions may share one issued session; a new local sign-in
+  // carries a new reference.
+  string application_session = 3;
+  // The observed state of that local session.
+  ApplicationSessionState state = 4;
+  // When the site observed that state, by its own clock. Shown with the time
+  // the issuer received the report as the report's freshness; it orders
+  // nothing, since a sign-out is final for its reference.
+  google.protobuf.Timestamp observed_at = 5;
+  // Identifier of the reporting client (RFC 6749 §2.2), authenticated by its
+  // registered method as at OAuth2Revoke: HTTP Basic in the `authorization`
+  // metadata, or this field with `client_secret` or `client_assertion`.
+  optional string client_id = 6;
+  // Client secret of a client registered for `client_secret_post`
+  // (RFC 6749 §2.3.1). At most one authentication method per request.
+  optional string client_secret = 7;
+  // Signed JWT assertion of a client registered for `private_key_jwt`
+  // (RFC 7523 §2.2), as at the token endpoint.
+  optional string client_assertion = 8;
+  // Assertion type URN, "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+  // required with `client_assertion` (RFC 7523 §2.2).
+  optional string client_assertion_type = 9;
 }
 
 message OAuth2RevokeResponse {}
