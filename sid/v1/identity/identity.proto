@@ -7,6 +7,7 @@ package sid.v1.identity;
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
+import "sid/v1/authn/reported_session.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
@@ -856,6 +857,11 @@ message ListSessionsRequest {
 
 message ListSessionsResponse {
   repeated Session sessions = 1;
+  // Local application sessions sites reported under these sessions, and
+  // under sessions the issuer ended whose termination a site has not yet
+  // resolved or resolved recently. Only what sites reported: a site that
+  // reports nothing has no entries.
+  repeated sid.v1.authn.ReportedApplicationSession application_sessions = 2;
 }
 
 message RevokeSessionRequest {
