@@ -12,12 +12,35 @@ import "sid/v1/common/access.proto";
 import "sid/v1/common/operation.proto";
 
 service KeyService {
-  // ── Active Keys ──
+  // ── Token-signing keys of one issuer ──
 
-  rpc ListKeys(google.protobuf.Empty) returns (ListKeysResponse) {
+  // Every token-signing key of the issuer, oldest first, with its status.
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/keys" };
+  }
+
+  // Create a Standby key for the issuer: published in its JWKS at once,
+  // signing nothing until activated. Refused with FAILED_PRECONDITION while
+  // the issuer already has a Standby key.
+  rpc CreateKey(CreateKeyRequest) returns (SigningKey) {
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/admin/keys" body: "*" };
+  }
+
+  // Make a Standby key Active: it signs every new token and the former
+  // Active key becomes PASSIVE, still published and accepted. Refused with
+  // FAILED_PRECONDITION until the key has been published longer than the
+  // issuer's JWKS may be cached, or when it is not Standby; the Active key
+  // keeps signing. A retried command returns its original result.
+  rpc ActivateKey(ActivateKeyRequest) returns (SigningKey) {
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/admin/keys/{kid}:activate" body: "*" };
   }
 
   rpc GetPublicKey(GetPublicKeyRequest) returns (PublicKeyResponse) {
@@ -61,8 +84,9 @@ service KeyService {
 enum KeyStatus {
   KEY_STATUS_UNSPECIFIED = 0;
   KEY_STATUS_ACTIVE = 1;     // Currently used for signing new tokens
-  KEY_STATUS_PASSIVE = 2;    // Not used for new sigs, existing tokens still valid
+  KEY_STATUS_PASSIVE = 2;    // Not used for new sigs, existing tokens still valid (Retiring)
   KEY_STATUS_DISABLED = 3;   // Ignored entirely
+  KEY_STATUS_STANDBY = 4;    // Published for verification, not signing yet
 }
 
 enum KeyUse {
@@ -91,8 +115,26 @@ message SigningKey {
   google.protobuf.Timestamp created_at = 8;
 }
 
+message ListKeysRequest {
+  // The issuer whose keys are listed: its handle, empty for the
+  // installation's root-addressed base issuer.
+  string issuer_handle = 1;
+}
+
 message ListKeysResponse {
   repeated SigningKey keys = 1;
+}
+
+message CreateKeyRequest {
+  // The issuer the key is created for, addressed as in ListKeysRequest.
+  string issuer_handle = 1;
+}
+
+message ActivateKeyRequest {
+  // The issuer whose key is activated, addressed as in ListKeysRequest.
+  string issuer_handle = 1;
+  // The Standby key to activate.
+  string kid = 2;
 }
 
 message GetPublicKeyRequest {
