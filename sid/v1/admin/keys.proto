@@ -1,6 +1,9 @@
 // StructuredID Key Management Service
 // Manages signing keys, key providers, and JWKS for token signing/verification.
-// All RPCs require admin role.
+// Every RPC is installation administration. The signing-key RPCs also admit a
+// managing service: a machine user with its own token for the issuer's
+// signing-key API, holding the RPC's action on that resource, for that issuer
+// only.
 syntax = "proto3";
 
 package sid.v1.admin;
@@ -19,7 +22,10 @@ service KeyService {
   rpc ListKeys(ListKeysRequest) returns (ListKeysResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
+      scopes: ["signing_key.read"]
+    } };
     option (google.api.http) = { get: "/v1/admin/keys" };
   }
 
@@ -29,7 +35,10 @@ service KeyService {
   rpc CreateKey(CreateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
+      scopes: ["signing_key.change"]
+    } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/keys" body: "*" };
   }
@@ -44,7 +53,10 @@ service KeyService {
   rpc ActivateKey(ActivateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
+      scopes: ["signing_key.change"]
+    } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/keys/{kid}:activate" body: "*" };
   }
@@ -55,7 +67,10 @@ service KeyService {
   rpc GetPublicKey(GetPublicKeyRequest) returns (PublicKeyResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_CLIENT]
+      scopes: ["signing_key.read"]
+    } };
     option (google.api.http) = { get: "/v1/admin/keys/{kid}/public" };
   }
 
