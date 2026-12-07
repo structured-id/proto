@@ -21,10 +21,9 @@ service KeyService {
     option (google.api.http) = { get: "/v1/admin/keys" };
   }
 
-  // Create a Standby key for the issuer: published in its JWKS at once,
-  // signing nothing until activated. Refused with FAILED_PRECONDITION
-  // (INVALID_STATE) while the issuer already has a Standby key; an unknown
-  // issuer is NOT_FOUND (OIDC_ISSUER_NOT_FOUND).
+  // Create a Standby key for the issuer: published in its JWKS, signing
+  // nothing until activated. An unknown issuer is NOT_FOUND
+  // (OIDC_ISSUER_NOT_FOUND).
   rpc CreateKey(CreateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
@@ -46,6 +45,9 @@ service KeyService {
     option (google.api.http) = { post: "/v1/admin/keys/{kid}:activate" body: "*" };
   }
 
+  // The public key of one of the issuer's signing keys. A key ID the issuer
+  // does not have, including another issuer's, is NOT_FOUND
+  // (SIGNING_KEY_NOT_FOUND).
   rpc GetPublicKey(GetPublicKeyRequest) returns (PublicKeyResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
@@ -141,7 +143,10 @@ message ActivateKeyRequest {
 }
 
 message GetPublicKeyRequest {
+  // The key whose public half is read.
   string kid = 1;
+  // The issuer holding it, addressed as in ListKeysRequest.
+  string issuer_handle = 2;
 }
 
 message PublicKeyResponse {
