@@ -294,6 +294,15 @@ enum ErrorReason {
   // The delivery is not failed (it is due, running or done), or its validity
   // ended: no further attempt of it can be scheduled.
   DELIVERY_NOT_REPLAYABLE = 140;
+  // The Standby signing key has been published for less than the issuer's
+  // JWKS may be cached; ErrorInfo metadata `not_before` (RFC 3339) names when
+  // it may be activated. The Active key keeps signing meanwhile.
+  SIGNING_KEY_NOT_YET_PUBLISHED = 142;
+
+  // ── NOT_FOUND (continued) ──────────────────────────────────
+
+  // The issuer has no signing key with this key ID.
+  SIGNING_KEY_NOT_FOUND = 141;
 
   // ── UNKNOWN ────────────────────────────────────────────────
 

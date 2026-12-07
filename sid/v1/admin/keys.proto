@@ -22,8 +22,9 @@ service KeyService {
   }
 
   // Create a Standby key for the issuer: published in its JWKS at once,
-  // signing nothing until activated. Refused with FAILED_PRECONDITION while
-  // the issuer already has a Standby key.
+  // signing nothing until activated. Refused with FAILED_PRECONDITION
+  // (INVALID_STATE) while the issuer already has a Standby key; an unknown
+  // issuer is NOT_FOUND (OIDC_ISSUER_NOT_FOUND).
   rpc CreateKey(CreateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
@@ -33,9 +34,11 @@ service KeyService {
 
   // Make a Standby key Active: it signs every new token and the former
   // Active key becomes PASSIVE, still published and accepted. Refused with
-  // FAILED_PRECONDITION until the key has been published longer than the
-  // issuer's JWKS may be cached, or when it is not Standby; the Active key
-  // keeps signing. A retried command returns its original result.
+  // FAILED_PRECONDITION (SIGNING_KEY_NOT_YET_PUBLISHED) until the key has
+  // been published longer than the issuer's JWKS may be cached, or
+  // (INVALID_STATE) when it is not Standby; NOT_FOUND (SIGNING_KEY_NOT_FOUND)
+  // for an unknown key. The Active key keeps signing. A retried command
+  // returns its original result.
   rpc ActivateKey(ActivateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
