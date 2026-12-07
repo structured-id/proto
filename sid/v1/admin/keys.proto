@@ -9,6 +9,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 
 service KeyService {
@@ -17,16 +18,17 @@ service KeyService {
   // Every token-signing key of the issuer, oldest first, with its status.
   rpc ListKeys(ListKeysRequest) returns (ListKeysResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/keys" };
   }
 
-  // Create a Standby key for the issuer: published in its JWKS at once,
-  // signing nothing until activated. Refused with FAILED_PRECONDITION
-  // (INVALID_STATE) while the issuer already has a Standby key; an unknown
-  // issuer is NOT_FOUND (OIDC_ISSUER_NOT_FOUND).
+  // Create a Standby key for the issuer: published in its JWKS, signing
+  // nothing until activated. An unknown issuer is NOT_FOUND
+  // (OIDC_ISSUER_NOT_FOUND).
   rpc CreateKey(CreateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/keys" body: "*" };
@@ -41,13 +43,18 @@ service KeyService {
   // returns its original result.
   rpc ActivateKey(ActivateKeyRequest) returns (SigningKey) {
     option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/keys/{kid}:activate" body: "*" };
   }
 
+  // The public key of one of the issuer's signing keys. A key ID the issuer
+  // does not have, including another issuer's, is NOT_FOUND
+  // (SIGNING_KEY_NOT_FOUND).
   rpc GetPublicKey(GetPublicKeyRequest) returns (PublicKeyResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/keys/{kid}/public" };
   }
@@ -56,12 +63,14 @@ service KeyService {
 
   rpc ListKeyProviders(google.protobuf.Empty) returns (ListKeyProvidersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (google.api.http) = { get: "/v1/admin/key-providers" };
   }
 
   rpc AddKeyProvider(AddKeyProviderRequest) returns (KeyProvider) {
     option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/key-providers" body: "*" };
@@ -69,6 +78,7 @@ service KeyService {
 
   rpc UpdateKeyProvider(UpdateKeyProviderRequest) returns (KeyProvider) {
     option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { patch: "/v1/admin/key-providers/{provider_id}" body: "*" };
@@ -76,6 +86,7 @@ service KeyService {
 
   rpc DeleteKeyProvider(DeleteKeyProviderRequest) returns (google.protobuf.Empty) {
     option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { delete: "/v1/admin/key-providers/{provider_id}" };
@@ -141,7 +152,10 @@ message ActivateKeyRequest {
 }
 
 message GetPublicKeyRequest {
+  // The key whose public half is read.
   string kid = 1;
+  // The issuer holding it, addressed as in ListKeysRequest.
+  string issuer_handle = 2;
 }
 
 message PublicKeyResponse {
