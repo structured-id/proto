@@ -44,6 +44,24 @@ service AdminService {
     option (google.api.http) = { post: "/v1/admin/claim" body: "*" };
   }
 
+  // Create the installation's one local administrative Work for a hosted
+  // site administered through its creator's federated sign-in, or return
+  // the one created before. The site chooses the account; the caller's own
+  // account and its administration stay as they are. The holder whose call
+  // created the Work sets its first password in this same session: while it
+  // has none, each of that holder's calls opens an enrollment context (its
+  // cookie set on the answer) admitting exactly that first password through
+  // the registration steps, and no other administrator's call opens one.
+  // Once the password is set no context is opened, and a repeat answers the
+  // same Work. PERMISSION_DENIED without the right to administer the site.
+  rpc CreateInstallationWork(CreateInstallationWorkRequest) returns (CreateInstallationWorkResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/admin/installation-work" body: "*" };
+  }
+
   // Update a profile with admin-only fields (status, roles, email verification).
   rpc AdminUpdateProfile(AdminUpdateProfileRequest) returns (AdminUpdateProfileResponse) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
@@ -119,6 +137,27 @@ message ClaimInstanceResponse {
     sid.v1.authn.OpaqueZkppRegistrationStartResponse password = 1;
     sid.v1.authn.StartEmailRegistrationResponse email = 2;
   }
+}
+
+// ── Installation Work ──
+
+message CreateInstallationWorkRequest {}
+
+message CreateInstallationWorkResponse {
+  // Present while the Work's first password is to be set by this caller,
+  // the holder who created it: the enrollment context this answer opened.
+  // Absent once the password is set, and for any other administrator.
+  optional InstallationWorkEnrollment enrollment = 1;
+}
+
+// An open enrollment context of the installation's Work.
+message InstallationWorkEnrollment {
+  // Seconds until the context expires: the first password must be set
+  // before then, or the holder calls again for a new one.
+  int64 expires_in = 1;
+  // The CSRF token the registration steps send in `x-csrf-token` with the
+  // context's cookie.
+  string browser_csrf = 2;
 }
 
 // ── Admin Update Profile ──
