@@ -1320,6 +1320,23 @@ message SignInContext {
   // session: nothing about factors is disclosed by the request reference
   // alone.
   optional StepUpOffer step_up = 3;
+  // The sign-in branches the issuer admits for this request now, decided by
+  // the issuer from its own entry and the hosting it is served under: the
+  // page offers exactly these, and the issuer refuses a branch not listed
+  // here when its ceremony starts or completes. Empty when none is admitted;
+  // the step-up above and configured upstream providers are offered on
+  // their own terms. URL hints never add a branch.
+  repeated SignInBranch admitted_branches = 4;
+}
+
+// A way a sign-in page completes an authorization request at its issuer.
+enum SignInBranch {
+  SIGN_IN_BRANCH_UNSPECIFIED = 0;
+  // The issuer's own local ceremony (password, passkey, code or link) for
+  // an account it holds.
+  SIGN_IN_BRANCH_LOCAL = 1;
+  // The federated entry through the authority the issuer trusts.
+  SIGN_IN_BRANCH_FEDERATION = 2;
 }
 
 // The step-up a live session may complete for one authorization request.
