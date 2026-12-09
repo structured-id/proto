@@ -186,15 +186,18 @@ service AuthService {
       ceremony: "RFC 6749 §4.1.2: each authorization request issues its own single-use code"
     };
   }
-  // The context of the authorization request a sign-in page was sent to
-  // complete: the server checks the request against its saved state (the
+  // The context of the continuation a sign-in page was sent with: for an
+  // authorization request the server checks it against its saved state (the
   // addressed issuer, a client registered under it, the client's exact
-  // registered redirect URI) and answers the issuer and the client's name.
+  // registered redirect URI) and answers the issuer, the client's name and
+  // the admitted branches; for a page of the issuer's console at its current
+  // placement, the issuer and the admitted branches.
   // The page runs its ceremonies at the address it read the context through,
-  // never at one derived from the issuer URL. Nothing is consumed or changed, so showing or reloading the page reads it
-  // again. A request that does not match saved state is refused before the
-  // page asks for any credential: INVALID_ARGUMENT, ErrorInfo reason
-  // INVALID_FIELD_VALUE, BadRequest field `authorization_request`.
+  // never at one derived from the issuer URL. Nothing is consumed or
+  // changed, so showing or reloading the page reads it again. A continuation
+  // that is neither is refused before the page asks for any credential:
+  // INVALID_ARGUMENT, ErrorInfo reason INVALID_FIELD_VALUE, BadRequest field
+  // `continuation`.
   rpc GetSignInContext(GetSignInContextRequest) returns (SignInContext) {
     option (sid.v1.common.access) = { open: "the sign-in page reads the authorization request it completes before anyone signs in" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
@@ -1290,27 +1293,31 @@ message OAuth2AuthorizeResponse {
 }
 
 message GetSignInContextRequest {
-  // The authorization request the page was redirected with (its `rd`): the
-  // issuer's authorization endpoint URL continuing the request the issuer
-  // kept, `https://<host>/i/<handle>/oauth2/authorize?client_id=...&request_uri=...`
-  // (`https://<host>/oauth2/authorize?...` for a root-addressed base issuer).
-  // A candidate only: the page sends it to its own installation, never to the
+  // Where the sign-in returns, as the page was sent with it (its `rd`); the
+  // addressed issuer decides what it is, the page never classifies it. A
+  // candidate only: the page sends it to its own installation, never to the
   // host it names.
-  // The kept request is read, not taken: it must exist, belong to that
-  // issuer and client, and the client must be active with the request's
-  // redirect URI registered. The full request is checked again when the page
-  // completes it.
-  string authorization_request = 1;
+  // Either the issuer's authorization endpoint URL continuing a request the
+  // issuer kept, `https://<host>/i/<handle>/oauth2/authorize?client_id=...&request_uri=...`
+  // (`https://<host>/oauth2/authorize?...` for a root-addressed base issuer):
+  // read, not taken, it must exist, belong to that issuer and client, and the
+  // client must be active with the request's redirect URI registered; the
+  // full request is checked again when the page completes it, and its
+  // refusal is final. Or a page of the issuer's own administration console
+  // at its current placement, for a direct sign-in to the console; any other
+  // page, another installation's included, is refused.
+  string continuation = 1;
 }
 
-// Where and for whom a sign-in page completes an authorization request.
+// Where and for whom a sign-in page signs in: an authorization request or a
+// direct sign-in to the issuer's console.
 message SignInContext {
-  // The canonical URL of the issuer the request addressed (OIDC Discovery
-  // §4.3 Issuer Identifier): the page shows it and returns only to
-  // authorization requests at it. It is not where the ceremonies run.
+  // The canonical URL of the addressed issuer (OIDC Discovery §4.3 Issuer
+  // Identifier): the page shows it and returns only to the continuation it
+  // read the context for. It is not where the ceremonies run.
   string issuer = 1;
   // The requesting client's display name, as registered; empty when the
-  // registration names none.
+  // registration names none and for a direct sign-in to the console.
   string client_name = 2;
   // Present only when this browser presents a live session of the request's
   // own issuer whose authentication falls short of what this request
@@ -1320,6 +1327,23 @@ message SignInContext {
   // session: nothing about factors is disclosed by the request reference
   // alone.
   optional StepUpOffer step_up = 3;
+  // The sign-in branches the issuer admits for this request now, decided by
+  // the issuer from its own entry and the hosting it is served under: the
+  // page offers exactly these, and the issuer refuses a branch not listed
+  // here when its ceremony starts or completes. Empty when none is admitted;
+  // the step-up above and configured upstream providers are offered on
+  // their own terms. URL hints never add a branch.
+  repeated SignInBranch admitted_branches = 4;
+}
+
+// A way a sign-in page completes an authorization request at its issuer.
+enum SignInBranch {
+  SIGN_IN_BRANCH_UNSPECIFIED = 0;
+  // The issuer's own local ceremony (password, passkey, code or link) for
+  // an account it holds.
+  SIGN_IN_BRANCH_LOCAL = 1;
+  // The federated entry through the authority the issuer trusts.
+  SIGN_IN_BRANCH_FEDERATION = 2;
 }
 
 // The step-up a live session may complete for one authorization request.
