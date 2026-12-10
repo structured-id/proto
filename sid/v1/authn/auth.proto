@@ -743,8 +743,10 @@ service AuthService {
 
   // Generic step-up Phase 1: request challenge (WebAuthn). Skip for TOTP/recovery.
   rpc RequestStepUp(RequestStepUpRequest) returns (StepUpChallenge) {
-    // Step-up elevates the user's own interactive session.
-    option (sid.v1.common.access) = { open: "the caller's own session, by its token or by the sign-in page's session cookie with its CSRF token" };
+    // Step-up elevates the user's own interactive session, or completes a
+    // federated return of the account's own Profile that waits at this
+    // issuer for one of the account's own factors (SignInContext.pending_sign_in).
+    option (sid.v1.common.access) = { open: "the caller's own session, by its token or by the sign-in page's session cookie with its CSRF token; or the sign-in page's pending sign-in cookie with its CSRF token" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
@@ -755,7 +757,7 @@ service AuthService {
 
   // Generic step-up Phase 2: submit proof → elevate session → rotate token.
   rpc CompleteStepUp(CompleteStepUpRequest) returns (CompleteStepUpResponse) {
-    option (sid.v1.common.access) = { open: "the caller's current session, or the token its committed step-up stopped, which receives only what that step-up committed" };
+    option (sid.v1.common.access) = { open: "the caller's current session, or the token its committed step-up stopped, which receives only what that step-up committed; or the sign-in page's pending sign-in cookie, whose completion issues the session for the request it continues" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
@@ -1334,6 +1336,15 @@ message SignInContext {
   // the step-up above and configured upstream providers are offered on
   // their own terms. URL hints never add a branch.
   repeated SignInBranch admitted_branches = 4;
+  // Present only when this browser presents the protected cookie of a
+  // sign-in pending at this issuer for this same continuation: a federated
+  // return of the account's own Profile, its assignment confirmed, that owes
+  // one of the account's own factors. The page completes it with these
+  // methods (RequestStepUp, CompleteStepUp under that cookie and this CSRF
+  // value), then continues the same request; the owner is not chosen again.
+  // Absent for the continuation alone, another continuation or another
+  // cookie. Reading it consumes nothing and starts no challenge.
+  optional StepUpOffer pending_sign_in = 5;
 }
 
 // A way a sign-in page completes an authorization request at its issuer.
@@ -1348,15 +1359,16 @@ enum SignInBranch {
 
 // The step-up a live session may complete for one authorization request.
 message StepUpOffer {
-  // The methods that can satisfy this request, from the session's enrolled
-  // factors, its decay and the client's requirements (RequestStepUp computes
-  // the same set). Empty when no enrolled factor can: the existing
-  // enrollment, recovery or refusal policy then decides; an empty list never
-  // means the password suffices.
+  // The methods that can satisfy this request, from the account's enrolled
+  // factors, the session's decay and the client's requirements
+  // (RequestStepUp computes the same set). Empty when no enrolled factor
+  // can: the existing enrollment, recovery or refusal policy then decides;
+  // an empty list never means the password suffices.
   repeated StepUpMethod allowed_methods = 1;
-  // The session's CSRF token, which the page echoes in `x-csrf-token` on
-  // RequestStepUp and CompleteStepUp. Returned only to this origin-checked
-  // read of the live session; CompleteStepUp replaces it with the cookie.
+  // The CSRF token of the live session or pending sign-in the cookie names,
+  // which the page echoes in `x-csrf-token` on RequestStepUp and
+  // CompleteStepUp. Returned only to this origin-checked read;
+  // CompleteStepUp replaces it with the session's cookie.
   string browser_csrf = 2;
 }
 
