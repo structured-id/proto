@@ -353,12 +353,14 @@ service AuthService {
   // `x-csrf-token` with the session cookie, and whether its Profile
   // administers the installation now. The cookie authenticates the read; a
   // request from any other Origin is refused, so no other page learns the
-  // token. Reading it changes nothing.
+  // token. Reading it changes nothing. It is a POST, as every typed browser
+  // call is: navigation and prefetch never reach the cookie-authenticated
+  // read.
   rpc GetBrowserSession(google.protobuf.Empty) returns (BrowserSession) {
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (google.api.http) = { get: "/v1/auth/browser-session" };
+    option (google.api.http) = { post: "/v1/auth/browser-session" body: "*" };
   }
 
   // Sign out of the installation in the calling browser: the session its
