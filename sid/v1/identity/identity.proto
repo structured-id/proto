@@ -573,9 +573,9 @@ service IdentityService {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
       scopes: ["account.write"]
     } };
-    option (sid.v1.common.retry) = {
-      natural: "every cascade step ends only what is still active and a revoked profile is never reactivated: a repeat ends what an interrupted attempt left and nothing else, and counts what it ended"
-    };
+    // A retry of the same operation answers with the outcome the first
+    // commit recorded, revoking and counting nothing again.
+    option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/identity/profiles/{profile_id.value}/revoke" body: "*" };
   }
 
