@@ -176,6 +176,10 @@ enum ProfileType {
   PROFILE_TYPE_FEDERATED = 3;
 }
 
+// Numbered consecutively in declaration order. Before the first stable
+// release every producer and consumer is regenerated together, so values
+// are renumbered rather than kept for clients built against an older
+// schema; stored records keep the status as text, not as these numbers.
 enum ProfileStatus {
   PROFILE_STATUS_UNSPECIFIED = 0;
   // In use: signs in.
