@@ -176,17 +176,35 @@ enum ProfileType {
   PROFILE_TYPE_FEDERATED = 3;
 }
 
+// Numbered consecutively in declaration order. Before the first stable
+// release every producer and consumer is regenerated together, so values
+// are renumbered rather than kept for clients built against an older
+// schema; stored records keep the status as text, not as these numbers.
 enum ProfileStatus {
   PROFILE_STATUS_UNSPECIFIED = 0;
+  // In use: signs in.
   PROFILE_STATUS_ACTIVE = 1;
-  PROFILE_STATUS_PROVISIONED = 9;   // SCIM-provisioned, not yet claimed by its user
-  PROFILE_STATUS_SUSPENDED = 2;
-  PROFILE_STATUS_CLOSURE_REQUESTED = 3;
-  PROFILE_STATUS_EXPORT_AVAILABLE = 4;
-  PROFILE_STATUS_GRACE_PERIOD = 5;
-  PROFILE_STATUS_LEGAL_HOLD = 6;
-  PROFILE_STATUS_CLOSED = 7;
-  PROFILE_STATUS_PURGED = 8;
+  // Provisioned by a directory and not yet claimed by its user: no sign-in
+  // until claimed.
+  PROFILE_STATUS_PROVISIONED = 2;
+  // Disabled by an administrator, who may reactivate it.
+  PROFILE_STATUS_SUSPENDED = 3;
+  // Revoked by its owner or an administrator: refuses every sign-in, and no
+  // reactivation, factor reset, recovery or provisioning brings it back.
+  PROFILE_STATUS_REVOKED = 4;
+  // The owner asked to close it; its export may be prepared.
+  PROFILE_STATUS_CLOSURE_REQUESTED = 5;
+  // Its data export is ready for download.
+  PROFILE_STATUS_EXPORT_AVAILABLE = 6;
+  // Closing, within the period the owner may still cancel it.
+  PROFILE_STATUS_GRACE_PERIOD = 7;
+  // Held for litigation: closure and deletion wait.
+  PROFILE_STATUS_LEGAL_HOLD = 8;
+  // Closed: its identifiers are quarantined, retained data kept for its
+  // legal basis.
+  PROFILE_STATUS_CLOSED = 9;
+  // Its data is erased: terminal.
+  PROFILE_STATUS_PURGED = 10;
 }
 
 enum ProfileVisibility {

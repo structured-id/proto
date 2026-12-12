@@ -9,6 +9,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -19,6 +20,7 @@ service SessionService {
   rpc ListSessions(AdminListSessionsRequest) returns (AdminListSessionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option (google.api.http) = { get: "/v1/admin/sessions" };
   }
 
@@ -26,6 +28,7 @@ service SessionService {
   rpc GetSessionStats(GetSessionStatsRequest) returns (SessionStats) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option (google.api.http) = { get: "/v1/admin/sessions/stats" };
   }
 
@@ -33,6 +36,7 @@ service SessionService {
   rpc RevokeSession(AdminRevokeSessionRequest) returns (google.protobuf.Empty) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.retry) = {
       natural: "an ended session stays ended and is never resumed: a repeat finds none and answers as the first"
     };
@@ -43,6 +47,7 @@ service SessionService {
   rpc RevokeApplicationSessions(RevokeApplicationSessionsRequest) returns (RevokeSessionsResult) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/sessions/revoke-by-app" body: "*" };
   }
@@ -51,6 +56,7 @@ service SessionService {
   rpc RevokeRealmSessions(RevokeRealmSessionsRequest) returns (RevokeSessionsResult) {
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/sessions/revoke-all" body: "*" };
   }
