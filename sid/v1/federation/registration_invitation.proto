@@ -15,6 +15,7 @@ package sid.v1.federation;
 
 import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 
 // RegistrationInvitationService takes an enrolled site's invitations.
@@ -30,10 +31,13 @@ service RegistrationInvitationService {
   // answer; the platform opens the visitor's registration only when the
   // visitor arrives at the answered address.
   rpc AdmitRegistrationInvitation(AdmitRegistrationInvitationRequest) returns (RegistrationInvitationAdmission) {
+    // Recording the admission is a change the platform's maintenance
+    // barrier holds.
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { open: "the invitation authenticates itself with the site's participant certificate, as stated above" };
     option (sid.v1.common.retry) = {
-      natural: "an invitation is admitted once by its site and code: the same invitation again answers the same address and records nothing new"
+      natural: "an invitation is admitted once by its site and code: the same invitation again answers the same address, records nothing new and opens no second registration"
     };
     option (google.api.http) = {
       post: "/v1/federation/registration-invitations"
