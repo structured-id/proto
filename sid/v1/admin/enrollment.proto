@@ -135,6 +135,29 @@ service EnrollmentService {
     option (google.api.http) = { post: "/v1/admin/enrollment/invites/bulk" body: "*" };
   }
 
+  // Invite one visitor who came through this installation's entry `mount`
+  // to register an account with the platform: the installation's federation
+  // site draws a single-use code, signs it with its key as a
+  // `sid-registration-invitation+jws` and hands it to the platform, which
+  // decides whether this organization may invite. The answer is where to
+  // send the visitor's browser. Only a service with its own token holding
+  // the invite action calls it, never a browser: the application decides
+  // which visitor it invites. A retry under the same operation key answers
+  // the same address and invites nobody else. Refused FAILED_PRECONDITION
+  // while the installation holds no site certificate or names no platform,
+  // PERMISSION_DENIED as the platform refused, and UNAVAILABLE when it did
+  // not answer.
+  rpc InviteToRegister(InviteToRegisterRequest) returns (RegistrationInvitation) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_CLIENT]
+      scopes: ["enrollment.invite.create"]
+    } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/admin/enrollment/platform-invitations" body: "*" };
+  }
+
   // ── Registration Analytics ──
 
   // Get registration statistics by source type for a given period.
@@ -506,6 +529,19 @@ message BulkCreateInvitesRequest {
 message BulkCreateInvitesResponse {
   // Generated invite codes.
   repeated Invite invites = 1;
+}
+
+message InviteToRegisterRequest {
+  // The entry the visitor came through: one of the installation's federation
+  // site mounts (sid.v1.federation.FederationSite.mounts), exactly.
+  string mount = 1;
+}
+
+// Where an invited visitor goes, as the platform answered.
+message RegistrationInvitation {
+  // The platform's https address to send the visitor's browser to; as
+  // sid.v1.federation.RegistrationInvitationAdmission.continue_at.
+  string continue_at = 1;
 }
 
 message GetRegistrationStatsRequest {
