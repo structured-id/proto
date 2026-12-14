@@ -81,6 +81,44 @@ service FederationSiteService {
       body: "*"
     };
   }
+
+  // Invite one visitor who came through the entry `mount` to register an
+  // account with the platform: the site draws a single-use code, signs it
+  // with its key as a `sid-registration-invitation+jws` and hands it to the
+  // platform, which decides whether this organization may invite. The
+  // answer is where to send the visitor's browser. Called by the
+  // application's own server with its token, never by a browser: the
+  // application decides which visitor it invites. A retry under the same
+  // operation key answers the same address and invites nobody else.
+  // Refused FAILED_PRECONDITION while the installation holds no certificate,
+  // and as the platform refused (PERMISSION_DENIED) or UNAVAILABLE when it
+  // did not answer.
+  rpc InviteToRegister(InviteToRegisterRequest) returns (RegistrationInvitation) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_CLIENT]
+      scopes: ["federation.registration.invite"]
+    } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = {
+      post: "/v1/federation-site/registration-invitations"
+      body: "*"
+    };
+  }
+}
+
+message InviteToRegisterRequest {
+  // The entry the visitor came through: one of FederationSite.mounts,
+  // exactly.
+  string mount = 1;
+}
+
+// Where an invited visitor goes, as the platform answered.
+message RegistrationInvitation {
+  // The platform's https address to send the visitor's browser to; as
+  // sid.v1.federation.RegistrationInvitationAdmission.continue_at.
+  string continue_at = 1;
 }
 
 message PrepareSiteEnrollmentRequest {}
