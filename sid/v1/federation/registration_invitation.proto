@@ -1,0 +1,63 @@
+// StructuredID registration invitation: an enrolled federation site invites
+// one visitor to register an account with the platform
+// (sid.v1.federation.RegistrationInvitationService).
+//
+// Served by the platform. The invitation authenticates itself: it is signed
+// with the key of the site's participant certificate and names the site's
+// organization, site and entry, which the certificate scopes, and a
+// single-use code the site drew for the visitor. The platform decides
+// whether that organization may invite now; the answer gives the site only
+// the address to send its visitor to. The site learns nothing of the account
+// the visitor may register, and receives no credential.
+syntax = "proto3";
+
+package sid.v1.federation;
+
+import "google/api/annotations.proto";
+import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
+import "sid/v1/common/operation.proto";
+
+// RegistrationInvitationService takes an enrolled site's invitations.
+service RegistrationInvitationService {
+  // Admit the site's invitation of one visitor. It is admitted when its
+  // participant certificate stands on a path to an admitted platform
+  // intermediate, is not known revoked, is for the federation participant
+  // purpose and enrolls exactly the invitation's organization, site and
+  // entry, when the invitation is within its time, and when the platform
+  // currently permits that organization to invite; otherwise
+  // PERMISSION_DENIED, or UNAVAILABLE while the certificate's status cannot
+  // be read. The admission is recorded once for the site and code before the
+  // answer; the platform opens the visitor's registration only when the
+  // visitor arrives at the answered address.
+  rpc AdmitRegistrationInvitation(AdmitRegistrationInvitationRequest) returns (RegistrationInvitationAdmission) {
+    // Recording the admission is a change the platform's maintenance
+    // barrier holds.
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { open: "the invitation authenticates itself with the site's participant certificate, as stated above" };
+    option (sid.v1.common.retry) = {
+      natural: "an invitation is admitted once by its site and code: the same invitation again answers the same address, records nothing new and opens no second registration"
+    };
+    option (google.api.http) = {
+      post: "/v1/federation/registration-invitations"
+      body: "*"
+    };
+  }
+}
+
+message AdmitRegistrationInvitationRequest {
+  // The site's signed invitation: a JWS in the General JSON Serialization
+  // (RFC 7515 §7.2.1) of type `sid-registration-invitation+jws`, signed with
+  // the site's key (ES256, RFC 7518 §3.4), carrying the site's certificate
+  // and the certificates above it.
+  bytes invitation = 1;
+}
+
+// Where the invited visitor goes.
+message RegistrationInvitationAdmission {
+  // The platform's https address the site sends its visitor's browser to.
+  // It continues this admission only; it is no credential of the site or
+  // the visitor and opens nothing until the visitor arrives.
+  string continue_at = 1;
+}
