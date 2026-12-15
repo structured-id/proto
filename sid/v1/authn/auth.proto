@@ -119,7 +119,12 @@ service AuthService {
     option (google.api.http) = { get: "/v1/auth/password/change/requirement" };
   }
 
-  // WebAuthn (passkeys).
+  // WebAuthn (passkeys). Registration in the account's own session or with
+  // the account API, as declared. It is also a step of a pending sign-in
+  // whose policy requires the account to hold a passkey: then the sign-in's
+  // pending token authenticates it (with the sign-in page's CSRF token and
+  // origin), the ceremony is bound to that pending context and nothing else,
+  // and a registration that leaves nothing owed completes that sign-in.
   rpc WebAuthnRegistrationStart(WebAuthnRegistrationStartRequest) returns (WebAuthnRegistrationStartResponse) {
     option (sid.v1.common.access) = { protected: {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
@@ -1147,6 +1152,13 @@ message WebAuthnRegistrationFinishResponse {
   // The passkey credential the registration stored, for management (delete,
   // label). Not the authenticator's WebAuthn credential ID.
   sid.v1.ids.CredentialId credential_id = 1;
+  // The session the registration completed, when it was the last step a
+  // pending sign-in owed; its credential is delivered as for
+  // OpaqueLoginFinishResponse. Absent for a registration in the account's
+  // own session, which changes no session.
+  sid.v1.ids.SessionId session_id = 2;
+  // Seconds until that delivered credential expires; set with `session_id`.
+  optional int64 expires_in = 3;
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1968,6 +1980,13 @@ message MfaVerifyResponse {
   // Number of remaining unused recovery codes. Set only for VerifyRecoveryCode
   // responses — helps user know when to generate new codes.
   optional int32 remaining_codes = 5;
+  // Set when the code was verified and the sign-in still owes the
+  // registration of a factor before it completes (its policy requires the
+  // account to hold a passkey): the one factor to register next, with
+  // WebAuthnRegistrationStart and WebAuthnRegistrationFinish under the same
+  // pending sign-in. The verified code is kept for that completion and is
+  // not asked again. `session_id` is then absent.
+  repeated StepUpMethod enrollable_factors = 6;
 }
 
 // ══════════════════════════════════════════════════════════════════════════
