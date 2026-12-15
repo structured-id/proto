@@ -634,6 +634,14 @@ message ClientRoleSettings {
   // is INVALID_ARGUMENT, field `backchannel_logout.uri`, and nothing is
   // created. Absent, the client gets no back-channel logout.
   optional BackchannelLogout backchannel_logout = 12;
+  // The algorithm agreed for this client's ID tokens (see
+  // OAuthClient.id_token_signed_response_alg). Unspecified is RS256, the
+  // registration default (OIDC Registration 1.0 §2); EdDSA is kept as agreed.
+  // One the issuer cannot sign ID tokens with is INVALID_ARGUMENT, field
+  // `id_token_signed_response_alg` (ErrorInfo metadata `oauth_error` =
+  // `invalid_client_metadata`), and nothing is created. An update does not
+  // change the agreement.
+  IdTokenSigningAlgorithm id_token_signed_response_alg = 13;
 }
 
 // A client's back-channel logout endpoint, set as a whole.
