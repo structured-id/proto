@@ -149,7 +149,7 @@ service AuthService {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.retry) = {
-      ceremony: "WebAuthn §13.4.3: the challenge is single-use; a repeat finds it spent and registers nothing"
+      ceremony: "WebAuthn §13.4.3: the challenge is single-use; a repeat finds it spent and registers nothing; within a pending sign-in whose passkey is already stored, a repeat registers nothing and answers its completion or the step still owed"
     };
     option (google.api.http) = { post: "/v1/auth/webauthn/registration/finish" body: "*" };
   }
@@ -755,9 +755,13 @@ service AuthService {
   // Generic step-up Phase 1: request challenge (WebAuthn). Skip for TOTP/recovery.
   rpc RequestStepUp(RequestStepUpRequest) returns (StepUpChallenge) {
     // Step-up elevates the user's own interactive session, or completes a
-    // federated return of the account's own Profile that waits at this
-    // issuer for one of the account's own factors (SignInContext.pending_sign_in).
-    option (sid.v1.common.access) = { open: "the caller's own session, by its token or by the sign-in page's session cookie with its CSRF token; or the sign-in page's pending sign-in cookie with its CSRF token" };
+    // pending sign-in that continues by a step-up: a federated return of the
+    // account's own Profile that waits at this issuer for one of the
+    // account's own factors (SignInContext.pending_sign_in), or a sign-in
+    // whose account holds a passkey that meets the requirements in force,
+    // as after WebAuthnRegistrationFinish answered with the assertion still
+    // owed. Any other pending sign-in completes with its second factor.
+    option (sid.v1.common.access) = { open: "the caller's own session, by its token or by the sign-in page's session cookie with its CSRF token; or a pending sign-in that continues by a step-up, by its pending token or by the sign-in page's pending sign-in cookie with its CSRF token" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
@@ -767,8 +771,11 @@ service AuthService {
   }
 
   // Generic step-up Phase 2: submit proof → elevate session → rotate token.
+  // A pending sign-in it completes is delivered as its second factor's
+  // completion would be: the browser's session cookie, or a native client's
+  // access token and refresh credential.
   rpc CompleteStepUp(CompleteStepUpRequest) returns (CompleteStepUpResponse) {
-    option (sid.v1.common.access) = { open: "the caller's current session, or the token its committed step-up stopped, which receives only what that step-up committed; or the sign-in page's pending sign-in cookie, whose completion issues the session for the request it continues" };
+    option (sid.v1.common.access) = { open: "the caller's current session, or the token its committed step-up stopped, which receives only what that step-up committed; or a pending sign-in that continues by a step-up, by its pending token or the sign-in page's pending sign-in cookie, whose completion issues its session, and whose completed context receives that session again" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
