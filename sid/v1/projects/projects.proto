@@ -12,6 +12,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/claims.proto";
+import "sid/v1/common/id_token.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -150,20 +151,7 @@ message OAuthClient {
   // The algorithm this client's ID tokens are signed with (OIDC Registration
   // 1.0 §2 `id_token_signed_response_alg`), agreed at registration; never
   // unspecified here.
-  IdTokenSigningAlgorithm id_token_signed_response_alg = 32;
-}
-
-// The JWS algorithm of a client's ID tokens (OIDC Registration 1.0 §2
-// `id_token_signed_response_alg`), signed with the issuer's Active key of
-// that algorithm.
-enum IdTokenSigningAlgorithm {
-  // No algorithm named: a registration then agrees RS256, the algorithm OIDC
-  // Registration 1.0 §2 defaults to. A stored client never reports it.
-  ID_TOKEN_SIGNING_ALGORITHM_UNSPECIFIED = 0;
-  // RSASSA-PKCS1-v1_5 with SHA-256 (RFC 7518 §3.3).
-  ID_TOKEN_SIGNING_ALGORITHM_RS256 = 1;
-  // EdDSA with Ed25519 (RFC 8037 §3.1).
-  ID_TOKEN_SIGNING_ALGORITHM_EDDSA = 2;
+  sid.v1.common.IdTokenSigningAlgorithm id_token_signed_response_alg = 32;
 }
 
 // How an issuer treats DPoP proofs (RFC 9449) at the token endpoint for one
@@ -634,6 +622,14 @@ message ClientRoleSettings {
   // is INVALID_ARGUMENT, field `backchannel_logout.uri`, and nothing is
   // created. Absent, the client gets no back-channel logout.
   optional BackchannelLogout backchannel_logout = 12;
+  // The algorithm agreed for this client's ID tokens (see
+  // OAuthClient.id_token_signed_response_alg). Unspecified is RS256, the
+  // registration default (OIDC Registration 1.0 §2); EdDSA is kept as agreed.
+  // One the issuer cannot sign ID tokens with is INVALID_ARGUMENT, field
+  // `id_token_signed_response_alg` (ErrorInfo metadata `oauth_error` =
+  // `invalid_client_metadata`), and nothing is created. An update does not
+  // change the agreement.
+  sid.v1.common.IdTokenSigningAlgorithm id_token_signed_response_alg = 13;
 }
 
 // A client's back-channel logout endpoint, set as a whole.
@@ -874,7 +870,7 @@ message RegisterClientRequest {
   // OIDC Registration 1.0 §2 `id_token_signed_response_alg`; unspecified
   // agrees RS256. A value the enum does not define is INVALID_ARGUMENT with
   // `oauth_error` `invalid_client_metadata`; no other algorithm is chosen.
-  IdTokenSigningAlgorithm id_token_signed_response_alg = 15;
+  sid.v1.common.IdTokenSigningAlgorithm id_token_signed_response_alg = 15;
 }
 
 message RegisterClientResponse {
@@ -935,7 +931,7 @@ message UpdateRegisteredClientRequest {
   optional bool dpop_bound_access_tokens = 15;
   // The client's ID token algorithm (see RegisterClientRequest); left out,
   // the client registers RS256.
-  IdTokenSigningAlgorithm id_token_signed_response_alg = 16;
+  sid.v1.common.IdTokenSigningAlgorithm id_token_signed_response_alg = 16;
 }
 
 // RFC 7592: client deletes own registration. RAT in authorization header.
