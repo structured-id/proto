@@ -157,6 +157,11 @@ message ListKeysResponse {
 message CreateKeyRequest {
   // The issuer the key is created for, addressed as in ListKeysRequest.
   string issuer_handle = 1;
+  // The JWS algorithm the key signs with, fixed for its life: `EdDSA` or
+  // `RS256`. Activated, it replaces only the issuer's Active key of that
+  // algorithm. Empty is INVALID_ARGUMENT (field `algorithm`), and so is any
+  // other value; no algorithm is chosen in its place.
+  string algorithm = 2;
 }
 
 message ActivateKeyRequest {
