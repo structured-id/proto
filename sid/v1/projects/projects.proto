@@ -147,6 +147,23 @@ message OAuthClient {
   // Whether the client requires each logout token to name the session (§2.2
   // `backchannel_logout_session_required`).
   bool backchannel_logout_session_required = 31;
+  // The algorithm this client's ID tokens are signed with (OIDC Registration
+  // 1.0 §2 `id_token_signed_response_alg`), agreed at registration; never
+  // unspecified here.
+  IdTokenSigningAlgorithm id_token_signed_response_alg = 32;
+}
+
+// The JWS algorithm of a client's ID tokens (OIDC Registration 1.0 §2
+// `id_token_signed_response_alg`), signed with the issuer's Active key of
+// that algorithm.
+enum IdTokenSigningAlgorithm {
+  // No algorithm named: a registration then agrees RS256, the algorithm OIDC
+  // Registration 1.0 §2 defaults to. A stored client never reports it.
+  ID_TOKEN_SIGNING_ALGORITHM_UNSPECIFIED = 0;
+  // RSASSA-PKCS1-v1_5 with SHA-256 (RFC 7518 §3.3).
+  ID_TOKEN_SIGNING_ALGORITHM_RS256 = 1;
+  // EdDSA with Ed25519 (RFC 8037 §3.1).
+  ID_TOKEN_SIGNING_ALGORITHM_EDDSA = 2;
 }
 
 // How an issuer treats DPoP proofs (RFC 9449) at the token endpoint for one
@@ -854,6 +871,10 @@ message RegisterClientRequest {
   // then refused. Absent or false registers no such requirement: the client
   // may send a proof or not, under the issuer's settings for it.
   optional bool dpop_bound_access_tokens = 14;
+  // OIDC Registration 1.0 §2 `id_token_signed_response_alg`; unspecified
+  // agrees RS256. A value the enum does not define is INVALID_ARGUMENT with
+  // `oauth_error` `invalid_client_metadata`; no other algorithm is chosen.
+  IdTokenSigningAlgorithm id_token_signed_response_alg = 15;
 }
 
 message RegisterClientResponse {
@@ -912,6 +933,9 @@ message UpdateRegisteredClientRequest {
   // while the issuer turned DPoP off for the client is refused as
   // `invalid_client_metadata` and nothing is changed.
   optional bool dpop_bound_access_tokens = 15;
+  // The client's ID token algorithm (see RegisterClientRequest); left out,
+  // the client registers RS256.
+  IdTokenSigningAlgorithm id_token_signed_response_alg = 16;
 }
 
 // RFC 7592: client deletes own registration. RAT in authorization header.
