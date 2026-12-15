@@ -1,0 +1,18 @@
+// StructuredID ID token signing algorithms, shared by client registration
+// and the connections a relying party is delivered.
+syntax = "proto3";
+
+package sid.v1.common;
+
+// The JWS algorithm of a client's ID tokens (OIDC Registration 1.0 §2
+// `id_token_signed_response_alg`), signed with the issuer's Active key of
+// that algorithm.
+enum IdTokenSigningAlgorithm {
+  // No algorithm named: a registration then agrees RS256, the algorithm OIDC
+  // Registration 1.0 §2 defaults to. A stored client never reports it.
+  ID_TOKEN_SIGNING_ALGORITHM_UNSPECIFIED = 0;
+  // RSASSA-PKCS1-v1_5 with SHA-256 (RFC 7518 §3.3).
+  ID_TOKEN_SIGNING_ALGORITHM_RS256 = 1;
+  // EdDSA with Ed25519 (RFC 8037 §3.1).
+  ID_TOKEN_SIGNING_ALGORITHM_EDDSA = 2;
+}
