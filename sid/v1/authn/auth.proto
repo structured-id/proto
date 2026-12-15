@@ -130,7 +130,9 @@ service AuthService {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
       scopes: ["account.write"]
     } };
-    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    // A sign-in's policy may require this registration before it completes,
+    // so it is a step of signing in.
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
       ceremony: "WebAuthn §13.4.3: each start stores its own single-use challenge; a repeat opens another ceremony and registers nothing"
@@ -142,7 +144,7 @@ service AuthService {
       credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
       scopes: ["account.write"]
     } };
-    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.retry) = {
       ceremony: "WebAuthn §13.4.3: the challenge is single-use; a repeat finds it spent and registers nothing"
