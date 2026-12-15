@@ -1150,42 +1150,39 @@ message WebAuthnRegistrationFinishResponse {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// WebAuthn authentication flow (2-step, WebAuthn Level 2).
+// WebAuthn public sign-in (2-step, WebAuthn Level 3).
 //
-// Supports two modes:
-// 1. Principal-first: user enters email/phone → server returns allowCredentials
-//    filtered to that user's registered passkeys.
-// 2. Conditional UI / discoverable: no principal → browser shows all available
-//    passkeys (autofill, "Sign in with passkey" prompt). Server identifies user
-//    from the authenticator's userHandle in the assertion.
+// Start answers every login, and none, alike: discoverable request options
+// with a fresh challenge and no credential list, so it reveals nothing about
+// an account or its passkeys before a proof (WebAuthn Level 3 §14.6.2). The
+// browser offers the passkeys it holds for the RP.
 // ══════════════════════════════════════════════════════════════════════════
 
 message WebAuthnAuthenticationStartRequest {
-  // User-provided login identifier for principal-first flow. When present,
-  // server returns allowCredentials filtered to this user's passkeys.
-  // When absent, conditional UI mode: browser shows all available credentials.
-  // Resolves to a Profile.
+  // The login the holder entered, when they committed to one; absent for a
+  // sign-in by any passkey the browser offers. Not looked up at start: it is
+  // bound to this ceremony, and the finish accepts only a passkey of the
+  // account it then resolves to.
   optional string principal = 1;
 }
 
 message WebAuthnAuthenticationStartResponse {
   // WebAuthn challenge bytes for the assertion. Server stores in ephemeral cache.
   bytes challenge = 1;
-  // PublicKeyCredentialRequestOptions serialized as JSON. Contains: challenge,
-  // rpId, allowCredentials (populated for principal-first, empty for conditional UI),
-  // userVerification, timeout. The server finds the ceremony by the challenge
-  // the assertion signs (WebAuthn Level 3 §7.2 step 12); no separate
-  // reference travels.
+  // PublicKeyCredentialRequestOptions serialized as JSON: challenge, rpId,
+  // userVerification, timeout, never an allowCredentials list. The server
+  // finds the ceremony by the challenge the assertion signs (WebAuthn Level 3
+  // §7.2 step 12); no separate reference travels.
   bytes options = 2;
 }
 
 message WebAuthnAuthenticationFinishRequest {
-  // Same principal as in Start (principal-first) or absent (conditional UI).
-  // Server uses principal OR authenticator userHandle to identify the profile.
-  optional string principal = 1;
-  // AuthenticatorAssertionResponse serialized as JSON from navigator.credentials.get().
-  // Contains: id, rawId, response (authenticatorData + clientDataJSON + signature), type.
-  bytes credential = 2;
+  // AuthenticatorAssertionResponse serialized as JSON from navigator.credentials.get(),
+  // with its userHandle: id, rawId, response (authenticatorData +
+  // clientDataJSON + signature + userHandle), type. The account is the one the
+  // ceremony's login resolves to, or without one the account the userHandle
+  // names; nothing else in the request selects it.
+  bytes credential = 1;
 }
 
 // The session a passkey sign-in completed; its credential is delivered as for
