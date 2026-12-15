@@ -69,6 +69,26 @@ message ProtectedRule {
   // is the subject's current right to the action on its target, and neither
   // replaces the other. Absent on a service whose own handlers decide.
   ReceiverPermission permission = 3;
+  // Whether the method is also a step of a pending sign-in, beside the
+  // credentials above: a call presenting a live pending sign-in (its pending
+  // token, or the sign-in page's cookie with its origin and CSRF checks) is
+  // served as that step, a call with an admitted credential as the method
+  // otherwise is. Neither stands in for the other: a refused credential is
+  // not a pending sign-in. Such a step serves the sign-in maintenance
+  // purpose; the method's declared purpose holds for every other call.
+  SignInStep sign_in_step = 4;
+}
+
+// What a protected method does for a pending sign-in.
+enum SignInStep {
+  // Not a step of a pending sign-in: only the declared credentials call it.
+  SIGN_IN_STEP_UNSPECIFIED = 0;
+  // A step that advances the pending sign-in and completes nothing: it sets
+  // no session.
+  SIGN_IN_STEP_ADVANCES = 1;
+  // A step that may complete the pending sign-in: its answer may set the
+  // completed session, as a sign-in's completion does.
+  SIGN_IN_STEP_COMPLETES = 2;
 }
 
 // What a receiver asks its issuer before a call takes effect. The build of
