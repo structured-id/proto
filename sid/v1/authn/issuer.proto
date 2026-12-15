@@ -518,21 +518,29 @@ message JsonWebKeySet {
   repeated JsonWebKey keys = 1 [json_name = "keys"];
 }
 
-// A public Ed25519 signing key as an OKP JWK (RFC 7517 §4, RFC 8037 §2).
+// A public signing key as a JWK (RFC 7517 §4): an Ed25519 key as an OKP JWK
+// (RFC 8037 §2) or an RSA key (RFC 7518 §6.3.1). The members of the other
+// key type are empty and left out of the JSON.
 message JsonWebKey {
-  // Key type (RFC 7517 §4.1): always `OKP`.
+  // Key type (RFC 7517 §4.1): `OKP` or `RSA`.
   string kty = 1 [json_name = "kty"];
   // Intended use (RFC 7517 §4.2): always `sig`.
   string use = 2 [json_name = "use"];
-  // Algorithm (RFC 7517 §4.4): always `EdDSA`.
+  // Algorithm (RFC 7517 §4.4): `EdDSA` for an OKP key, `RS256` for an RSA
+  // key; an ID token is signed in the algorithm agreed for its client.
   string alg = 3 [json_name = "alg"];
   // Key identifier (RFC 7517 §4.5), the JWS `kid` of every token this key
   // signs. Unique within the issuer only.
   string kid = 4 [json_name = "kid"];
-  // Curve (RFC 8037 §2): always `Ed25519`.
+  // OKP curve (RFC 8037 §2): `Ed25519`.
   string crv = 5 [json_name = "crv"];
-  // The 32-byte public key, base64url without padding (RFC 8037 §2).
+  // OKP: the 32-byte public key, base64url without padding (RFC 8037 §2).
   string x = 6 [json_name = "x"];
+  // RSA modulus, big-endian without leading zeros, base64url without
+  // padding (RFC 7518 §6.3.1.1).
+  string n = 7 [json_name = "n"];
+  // RSA public exponent, in the same encoding (RFC 7518 §6.3.1.2).
+  string e = 8 [json_name = "e"];
 }
 
 // OidcIssuerService lets services that verify an issuer's tokens resolve the
@@ -660,7 +668,21 @@ message IssuerPublicKey {
   // of every token signed with this key (RFC 7515 §4.1.4). Unique within the
   // issuer only; a verifier matches it together with the exact issuer.
   string key_id = 1;
-  // Ed25519 public key, the 32-byte encoding of RFC 8032 §5.1.5. Published as
-  // an OKP JWK with crv "Ed25519" and alg "EdDSA" (RFC 8037 §2).
-  bytes public_key = 2;
+  // The public key; its kind fixes the algorithm it signs with.
+  oneof key {
+    // Ed25519 public key, the 32-byte encoding of RFC 8032 §5.1.5. Published
+    // as an OKP JWK with crv "Ed25519" and alg "EdDSA" (RFC 8037 §2).
+    bytes ed25519 = 2;
+    // RSA public key, published as an RSA JWK with alg "RS256" (RFC 7518
+    // §6.3.1).
+    RsaPublicKey rsa = 3;
+  }
+}
+
+// An RSA public key (RFC 8017 §3.1).
+message RsaPublicKey {
+  // Modulus, big-endian without leading zeros.
+  bytes modulus = 1;
+  // Public exponent, big-endian without leading zeros.
+  bytes exponent = 2;
 }
