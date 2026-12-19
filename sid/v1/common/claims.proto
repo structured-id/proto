@@ -74,6 +74,11 @@ message ClaimRequest {
   ClaimType type = 4;
   // The client's reason, shown to the user; required for a DEMANDED claim.
   optional string justification = 5;
+  // For a DATA claim, whether the client accepts the value only together
+  // with a verification of that very value by its source: the value's
+  // opening and the verification prove the same commitment. False for an
+  // ATTESTATION claim, which is a verification without the value.
+  bool requires_verification = 6;
 }
 
 // How important a claim is to the requesting client.
