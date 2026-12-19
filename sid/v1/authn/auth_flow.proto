@@ -156,9 +156,9 @@ message ConsentDetails {
   // decides (`claims`), AWAITING_PRESENTATION for a held disclosure the
   // browser presents without a decision (`presentation`).
   AuthorizationStep step = 12;
-  // For a review whose approval presents values to a federation site: the
-  // root of the selected Profile's version its values are opened at (32
-  // bytes). Empty otherwise.
+  // For a review whose approval presents values or confirmations without
+  // the value to a federation site: the root of the selected Profile's
+  // version they are opened or placed at (32 bytes). Empty otherwise.
   bytes root = 13;
   // For AWAITING_PRESENTATION only: the held disclosure the browser
   // presents. Absent otherwise.
@@ -235,7 +235,10 @@ message ConsentClaim {
   // The value approving discloses, from the selected Profile's current
   // version as this review reads it, for example `alice@example.com`.
   // Absent when the Profile holds no value: the claim cannot be shared.
-  // A value changed after this review makes its decision stale.
+  // A value changed after this review makes its decision stale. For a
+  // confirmation without the value presented to a federation site it is
+  // always absent: whether that confirmation can be approved is told by
+  // `inclusion`, never by a value.
   optional string value = 6;
   // For a value the approval presents to a federation site, its opening at
   // the review's `root`; absent for any other claim.
