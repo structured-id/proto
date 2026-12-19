@@ -183,6 +183,24 @@ message FieldOpening {
   repeated bytes siblings = 6;
 }
 
+// The place of one field's commitment at a Profile version's root, without
+// the field's value or salt: what the browser builds and checks the path of
+// a field confirmed without its value from. The source's statement of that
+// confirmation names the same commitment.
+message FieldInclusion {
+  // The field's name in its schema, for example `email`.
+  string name = 1;
+  // The version of the schema the field is named and represented by.
+  string schema_version = 2;
+  // The field's typed commitment (32 bytes): its leaf before the tree's
+  // leaf node hashing.
+  bytes commitment = 3;
+  // The index of the leaf that commits to the field.
+  uint32 leaf_index = 4;
+  // The sibling hashes from that leaf up to the root (32 bytes each).
+  repeated bytes siblings = 5;
+}
+
 // A held disclosure a sign-in presents as it stands, with what the browser
 // builds the presentation's openings from.
 message HeldPresentation {
@@ -194,6 +212,10 @@ message HeldPresentation {
   // Each value of the site's request the revision shares, opened at that
   // root, in ascending order of name.
   repeated FieldOpening shared = 3;
+  // Each field of the site's request the revision confirms without its
+  // value, placed at that root, in ascending order of name. No value or
+  // salt travels.
+  repeated FieldInclusion attested = 4;
 }
 
 // One claim the reviewed scopes release.
@@ -218,6 +240,10 @@ message ConsentClaim {
   // For a value the approval presents to a federation site, its opening at
   // the review's `root`; absent for any other claim.
   FieldOpening opening = 7;
+  // For a confirmation without the value the approval presents to a
+  // federation site, the field's place at the review's `root`; absent for
+  // any other claim. Its value and salt never travel.
+  FieldInclusion inclusion = 8;
 }
 
 // How a claim is shared with the client.
@@ -252,6 +278,13 @@ message SubmitConsentRequest {
   // The issuer checks each against the same version before it presents
   // anything. Empty when nothing is presented.
   repeated FieldOpening presented = 6;
+  // The places of the fields confirmed without their value, as the browser
+  // checked each path to the root shown, in ascending order of name: for an
+  // approval, each approved confirmation the site's request asks for; for
+  // an operation awaiting a presentation, each held one. The issuer checks
+  // each against the same version and the source's confirmation before it
+  // presents anything. Empty when nothing is confirmed.
+  repeated FieldInclusion attested = 7;
 }
 
 // The user's choice for one reviewed claim.
