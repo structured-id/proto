@@ -480,6 +480,46 @@ service AccountService {
     option (google.api.http) = { post: "/v1/account/emails/{email_id.value}/primary" body: "*" };
   }
 
+  // Send a single-use code to one of the caller's own email contacts, to
+  // confirm that its mailbox receives mail. The code is bound to that
+  // contact, its address as stored now and this purpose: it confirms
+  // nothing else and signs nobody in. The caller's account authority must be
+  // fresh enough for a contact change; otherwise FAILED_PRECONDITION with
+  // ErrorInfo reason STEP_UP_REQUIRED names what to authenticate first. The
+  // existing delivery and attempt limits apply (RESOURCE_EXHAUSTED). A retry
+  // with the same operation key answers the same code request.
+  rpc RequestEmailContactCode(RequestEmailContactCodeRequest) returns (RequestEmailContactCodeResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION]
+      scopes: ["account.write"]
+    } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/account/emails/{email_id.value}/confirmation-code" body: "*" };
+  }
+
+  // Confirm one of the caller's own email contacts with the code
+  // RequestEmailContactCode sent to it. Accepted, the contact records that
+  // its mailbox received the code at the time the code was accepted: the
+  // evidence a source signs about this contact. It creates, verifies or
+  // moves no login name. The account authority and the contact's current
+  // address are checked again: a contact changed or removed since the code
+  // was sent is not confirmed (FAILED_PRECONDITION, reason INVALID_STATE). A
+  // wrong, expired or spent code is INVALID_ARGUMENT, field `code`. A retry
+  // after a lost reply answers the contact as that confirmation left it and
+  // never moves its time.
+  rpc ConfirmEmailContactCode(ConfirmEmailContactCodeRequest) returns (sid.v1.identity.ProfileEmail) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION]
+      scopes: ["account.write"]
+    } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/account/emails/{email_id.value}/confirm" body: "*" };
+  }
+
   // List all email addresses for the current profile.
   rpc ListEmails(google.protobuf.Empty) returns (ListEmailsResponse) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
@@ -705,4 +745,27 @@ message SetPrimaryEmailRequest {
 
 message ListEmailsResponse {
   repeated sid.v1.identity.ProfileEmail emails = 1;
+}
+
+message RequestEmailContactCodeRequest {
+  // The contact to confirm (`ProfileEmail.id`) of the caller's own Profile.
+  sid.v1.ids.ProfileEmailId email_id = 1;
+}
+
+message RequestEmailContactCodeResponse {
+  // The code request, for its confirmation.
+  sid.v1.ids.OtpSessionId otp_session_id = 1;
+  // Seconds until the code expires.
+  uint32 expires_in_seconds = 2;
+  // The number of digits of the code.
+  uint32 code_length = 3;
+}
+
+message ConfirmEmailContactCodeRequest {
+  // The contact the code was sent to (`ProfileEmail.id`).
+  sid.v1.ids.ProfileEmailId email_id = 1;
+  // The code request, from RequestEmailContactCodeResponse.otp_session_id.
+  sid.v1.ids.OtpSessionId otp_session_id = 2;
+  // The code the mailbox received.
+  string code = 3;
 }
