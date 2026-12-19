@@ -483,9 +483,10 @@ service AccountService {
   // Send a single-use code to one of the caller's own email contacts, to
   // confirm that its mailbox receives mail. The code is bound to that
   // contact, its address as stored now and this purpose: it confirms
-  // nothing else and signs nobody in. The caller's account authority must be
-  // fresh enough for a contact change; otherwise FAILED_PRECONDITION with
-  // ErrorInfo reason STEP_UP_REQUIRED names what to authenticate first. The
+  // nothing else and signs nobody in. The caller's own sign-in must be fresh
+  // enough for a contact change, as for binding a credential; otherwise the
+  // call is refused as such a binding is (ErrorInfo reason MFA_REQUIRED,
+  // metadata `continuation` naming what to authenticate first). The
   // existing delivery and attempt limits apply (RESOURCE_EXHAUSTED). A retry
   // with the same operation key answers the same code request.
   rpc RequestEmailContactCode(RequestEmailContactCodeRequest) returns (RequestEmailContactCodeResponse) {
