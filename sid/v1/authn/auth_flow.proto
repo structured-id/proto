@@ -289,7 +289,9 @@ message FlowState {
   optional string continuation_uri = 3;
 }
 
-// Where an authorization operation stands.
+// Where an authorization operation stands. Values are numbered in
+// declaration order: the issuer and its consent pages are released
+// together, and an operation's stored step is its name, never this number.
 enum AuthorizationStep {
   AUTHORIZATION_STEP_UNSPECIFIED = 0;
   // Waiting for the user's decision.
