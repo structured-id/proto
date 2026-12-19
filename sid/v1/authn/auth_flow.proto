@@ -65,6 +65,14 @@ service AuthFlowService {
   // `access_denied` to the client's validated redirect URI. A denial grants
   // nothing and revokes no earlier grant.
   //
+  // An operation awaiting a presentation takes no decision: the browser
+  // presents the held disclosure's values it opened and checked, bound to
+  // the same session, operation, revision and CSRF value. Nothing is
+  // granted, replaced or recorded as approved; the answer is the same
+  // continuation. The issuer decides which of the two an operation takes;
+  // a decision on an operation awaiting a presentation, or a presentation on
+  // one awaiting consent, is FAILED_PRECONDITION.
+  //
   // A stale revision is ABORTED (CONCURRENT_MODIFICATION); a CSRF value that
   // is absent or not this session's, operation's and revision's is
   // PERMISSION_DENIED (CSRF_TOKEN_INVALID); a choice the review did not offer
@@ -144,6 +152,48 @@ message ConsentDetails {
   // When the operation stops waiting for a decision; afterwards it is
   // expired and a new authorization starts at the client.
   google.protobuf.Timestamp expires_at = 11;
+  // Where the operation stands: AWAITING_CONSENT for a review the user
+  // decides (`claims`), AWAITING_PRESENTATION for a held disclosure the
+  // browser presents without a decision (`presentation`).
+  AuthorizationStep step = 12;
+  // For a review whose approval presents values to a federation site: the
+  // root of the selected Profile's version its values are opened at (32
+  // bytes). Empty otherwise.
+  bytes root = 13;
+  // For AWAITING_PRESENTATION only: the held disclosure the browser
+  // presents. Absent otherwise.
+  HeldPresentation presentation = 14;
+}
+
+// The opening of one field value at a Profile version's root, from which
+// the browser computes the field's leaf and checks its path to that root
+// before the value is presented. A recipient checks the same opening.
+message FieldOpening {
+  // The field's name in its schema, for example `email`.
+  string name = 1;
+  // The version of the schema the field is named and represented by.
+  string schema_version = 2;
+  // The value in the schema's canonical representation.
+  bytes value = 3;
+  // The commitment's salt (32 bytes).
+  bytes salt = 4;
+  // The index of the leaf that commits to the field.
+  uint32 leaf_index = 5;
+  // The sibling hashes from that leaf up to the root (32 bytes each).
+  repeated bytes siblings = 6;
+}
+
+// A held disclosure a sign-in presents as it stands, with what the browser
+// builds the presentation's openings from.
+message HeldPresentation {
+  // The approved disclosure revision presented, from 1.
+  uint64 revision = 1;
+  // The root of the Profile version that revision was approved over (32
+  // bytes).
+  bytes root = 2;
+  // Each value of the site's request the revision shares, opened at that
+  // root, in ascending order of name.
+  repeated FieldOpening shared = 3;
 }
 
 // One claim the reviewed scopes release.
@@ -165,6 +215,9 @@ message ConsentClaim {
   // Absent when the Profile holds no value: the claim cannot be shared.
   // A value changed after this review makes its decision stale.
   optional string value = 6;
+  // For a value the approval presents to a federation site, its opening at
+  // the review's `root`; absent for any other claim.
+  FieldOpening opening = 7;
 }
 
 // How a claim is shared with the client.
@@ -185,12 +238,20 @@ message SubmitConsentRequest {
   uint64 revision = 2;
   // The CSRF value ConsentDetails answered for that revision.
   bytes csrf_token = 3;
-  // The user's explicit decision.
+  // The user's explicit decision, for an operation awaiting consent; left
+  // unspecified for one awaiting a presentation, which decides nothing.
   ConsentDecision decision = 4;
   // For an approval, the sharing choice for each claim of the review, one
   // entry per claim, each among that claim's allowed choices. Ignored for a
-  // denial.
+  // denial and a presentation.
   repeated ClaimChoice choices = 5;
+  // The openings of the values presented to a federation site, as the
+  // browser checked them against the root shown, in ascending order of
+  // name: for an approval, each chosen value the site's request asks for;
+  // for an operation awaiting a presentation, each held value it opened.
+  // The issuer checks each against the same version before it presents
+  // anything. Empty when nothing is presented.
+  repeated FieldOpening presented = 6;
 }
 
 // The user's choice for one reviewed claim.
@@ -233,13 +294,19 @@ enum AuthorizationStep {
   AUTHORIZATION_STEP_UNSPECIFIED = 0;
   // Waiting for the user's decision.
   AUTHORIZATION_STEP_AWAITING_CONSENT = 1;
+  // The user's consent stands; waiting only for the browser to present the
+  // held disclosure's values it opened and checked. No decision is made.
+  AUTHORIZATION_STEP_AWAITING_PRESENTATION = 2;
   // Approved; the issuer issues the code when the browser continues.
-  AUTHORIZATION_STEP_APPROVED = 2;
+  AUTHORIZATION_STEP_APPROVED = 3;
+  // The held disclosure's values presented; the issuer issues the code when
+  // the browser continues.
+  AUTHORIZATION_STEP_PRESENTED = 4;
   // Denied; the issuer returns `access_denied` when the browser continues.
-  AUTHORIZATION_STEP_DENIED = 3;
+  AUTHORIZATION_STEP_DENIED = 5;
   // The issuer issued the operation's one code or delivered its denial;
   // nothing more is issued for it.
-  AUTHORIZATION_STEP_COMPLETED = 4;
+  AUTHORIZATION_STEP_COMPLETED = 6;
   // The operation expired or was superseded before completing.
-  AUTHORIZATION_STEP_EXPIRED = 5;
+  AUTHORIZATION_STEP_EXPIRED = 7;
 }
