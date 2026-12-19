@@ -1300,6 +1300,14 @@ message OAuth2AuthorizeRequest {
   // issuer follows it where its own policy admits that sign-in for this
   // client, and otherwise signs the user in as it does without it.
   optional SignInEntry sign_in = 15;
+  // OIDC `claims` request parameter (OpenID Connect Core §5.5), the JSON
+  // object as sent. A registered SID installation's federated entry carries
+  // its site's signed disclosure request in the presentation claim's
+  // request (`id_token`, member `sid_disclosure`); the issuer verifies it
+  // against that site's admitted participant key and this request's exact
+  // parameters, and keeps it with the sign-in. Bounded in size; a
+  // malformed value is refused with `invalid_request`.
+  optional string claims = 16;
 }
 
 message OAuth2AuthorizeResponse {
