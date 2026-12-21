@@ -171,14 +171,31 @@ message EntryConnection {
   string callback = 7;
   // This installation's client id at the issuer.
   string client_id = 8;
+  // What the issuer registered that client as; set when the connection is
+  // registered and never changed by it.
+  EntryClientRegistration client_registration = 9;
   // Whether entries are started and completed through the connection now.
-  bool enabled = 9;
+  bool enabled = 10;
   // The stored revision: a change or removal names the revision it read and
   // applies only over it.
-  uint64 revision = 10;
+  uint64 revision = 11;
   // When the connection was registered and last changed; set by the server.
-  google.protobuf.Timestamp created_at = 11;
-  google.protobuf.Timestamp updated_at = 12;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// What an issuer registered a connection's client as, stated by whoever
+// registered it. It is the registration's purpose, not a right of
+// admission: another purpose is another registration and another
+// connection.
+enum EntryClientRegistration {
+  // Not stated: refused, never read as an ordinary client.
+  ENTRY_CLIENT_REGISTRATION_UNSPECIFIED = 0;
+  // An ordinary OpenID Connect client: entries carry no site request.
+  ENTRY_CLIENT_REGISTRATION_ORDINARY = 1;
+  // The client of a federation site: every entry, the one asking for no
+  // claims included, carries the site's signed request.
+  ENTRY_CLIENT_REGISTRATION_FEDERATION_SITE = 2;
 }
 
 message ListEntryConnectionsRequest {}
@@ -200,12 +217,15 @@ message CreateEntryConnectionRequest {
   string issuer_handle = 4;
   // As EntryConnection.client_id; required.
   string client_id = 5;
+  // As EntryConnection.client_registration; required: what the issuer
+  // registered `client_id` as.
+  EntryClientRegistration client_registration = 6;
   // The client secret the issuer registered for `client_id`, sent to its
   // token endpoint as `client_secret_basic` (RFC 6749 §2.3.1). Plaintext
   // here; sealed by the server before it is stored and never returned.
-  string client_secret = 6;
+  string client_secret = 7;
   // Whether the connection is enabled once registered.
-  bool enabled = 7;
+  bool enabled = 8;
 }
 
 message UpdateEntryConnectionRequest {

@@ -247,6 +247,12 @@ message ConsentClaim {
   // federation site, the field's place at the review's `root`; absent for
   // any other claim. Its value and salt never travel.
   FieldInclusion inclusion = 8;
+  // For a DATA claim, whether the verified request accepts the value only
+  // together with its source's verification of that very value, so the
+  // review shows it as a verified value rather than a bare one. It states
+  // what is asked, not that a verification exists. False for an
+  // ATTESTATION claim, which is a verification without the value.
+  bool requires_verification = 9;
 }
 
 // How a claim is shared with the client.
