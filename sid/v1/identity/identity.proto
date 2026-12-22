@@ -61,6 +61,31 @@ message Profile {
 
   // Principals (login handles: email, phone, username, etc.).
   repeated Principal principals = 20;
+
+  // Where the installation admitted this external account from: present
+  // only in the administrative view of a federated record whose admitted
+  // source is known. Absent for the installation's own profiles, including
+  // its own Corporate Profile after its holder confirmed it, and absent
+  // when the source is unknown, which never means Personal.
+  optional FederatedSource federated_source = 21;
+}
+
+// The admitted source of a federated record, as the installation's
+// administrator sees it. Never the record's federated subject or the
+// issuer's URL.
+message FederatedSource {
+  // Which kind of profile the account signs in with.
+  oneof origin {
+    // A Personal Profile of the personal identity service.
+    google.protobuf.Empty personal = 1;
+    // A Corporate Profile of this organization.
+    sid.v1.ids.OrgId corporate_org = 2;
+  }
+
+  // The installation's own label for the admitted organization, from its
+  // login settings; only for a Corporate source that has one. Not a name
+  // the issuer asserted.
+  optional string local_source_name = 3;
 }
 
 // Principal represents a verifiable login handle (always authentication-capable)
