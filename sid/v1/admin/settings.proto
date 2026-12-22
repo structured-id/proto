@@ -478,6 +478,15 @@ message UpdateLoginSettingsRequest {
   // Replaces LoginSettings.status_policy whole; both of its requirements
   // are then required. Absent keeps the stored policy.
   optional StatusPolicy status_policy = 13;
+  // The LoginSettings.revision the change was decided on, as read before
+  // it. The change is made only while the stored settings are still at that
+  // revision; otherwise it is refused with ABORTED and reason
+  // CONCURRENT_MODIFICATION and nothing is changed, so a change decided on
+  // settings another administrator has since changed (a source organization
+  // removed, a switch turned off) never restores what they removed. The
+  // caller reads the settings again and decides anew. A command repeated
+  // under its operation key answers with its recorded result instead.
+  uint64 expected_revision = 14;
 }
 
 enum RequiredAction {
