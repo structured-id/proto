@@ -383,10 +383,11 @@ message LoginSettings {
   // another organization. Sorted by id, each id once. Naming an organization
   // gives its Profiles no role or permission here, and nothing in the
   // opposite direction.
-  repeated sid.v1.ids.OrgId admitted_source_organizations = 12;
+  repeated AdmittedSourceOrganization admitted_source_organizations = 12;
   // How many times what these settings admit was changed: 0 while nothing
-  // was ever changed, one more after each change of a switch or of the
-  // admitted organizations; a command that changes nothing keeps it.
+  // was ever changed, one more after each change of a switch, of the
+  // admitted organizations or of the status policy; a command that changes
+  // nothing, or only the local names of organizations, keeps it.
   // Server-assigned; orders a published copy of the settings against a later
   // change, and one revision never names two different contents.
   uint64 revision = 13;
@@ -439,9 +440,24 @@ message OfflineStatusLimits {
 // The complete list of organizations whose Corporate Profiles a recipient
 // organization admits.
 message AdmittedSourceOrganizations {
-  // The admitted organizations, at most 1024, in any order; a repeated id
-  // counts once. Empty admits none.
-  repeated sid.v1.ids.OrgId organizations = 1;
+  // The admitted organizations, at most 1024, in any order; an identical
+  // entry repeated counts once, and one id given two different names is
+  // refused with INVALID_ARGUMENT. Empty admits none.
+  repeated AdmittedSourceOrganization organizations = 1;
+}
+
+// One organization a recipient admits, as its administrators know it.
+message AdmittedSourceOrganization {
+  // The organization: the only thing admission and the signed statement of
+  // it are decided on.
+  sid.v1.ids.OrgId organization = 1;
+  // The name this installation's administrators show and search the
+  // organization by, at most 128 characters without control characters.
+  // Local presentation only: it is not the organization's own name, grants
+  // nothing, is never published and changes neither the revision nor the
+  // published admission. In a change, absent keeps the stored name and an
+  // empty one removes it; in LoginSettings, absent when none is held.
+  optional string name = 2;
 }
 
 // The settings to change; an absent field keeps its stored value. A field of
@@ -478,6 +494,15 @@ message UpdateLoginSettingsRequest {
   // Replaces LoginSettings.status_policy whole; both of its requirements
   // are then required. Absent keeps the stored policy.
   optional StatusPolicy status_policy = 13;
+  // The LoginSettings.revision the change was decided on, as read before
+  // it. The change is made only while the stored settings are still at that
+  // revision; otherwise it is refused with ABORTED and reason
+  // CONCURRENT_MODIFICATION and nothing is changed, so a change decided on
+  // settings another administrator has since changed (a source organization
+  // removed, a switch turned off) never restores what they removed. The
+  // caller reads the settings again and decides anew. A command repeated
+  // under its operation key answers with its recorded result instead.
+  uint64 expected_revision = 14;
 }
 
 enum RequiredAction {
