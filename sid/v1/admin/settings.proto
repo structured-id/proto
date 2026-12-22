@@ -384,9 +384,10 @@ message LoginSettings {
   // gives its Profiles no role or permission here, and nothing in the
   // opposite direction.
   repeated AdmittedSourceOrganization admitted_source_organizations = 12;
-  // How many times these settings were changed: 0 while nothing was ever
-  // changed, one more after each change of a switch, of the admitted
-  // organizations or of their names; a command that changes nothing keeps it.
+  // How many times what these settings admit was changed: 0 while nothing
+  // was ever changed, one more after each change of a switch, of the
+  // admitted organizations or of the status policy; a command that changes
+  // nothing, or only the local names of organizations, keeps it.
   // Server-assigned; orders a published copy of the settings against a later
   // change, and one revision never names two different contents.
   uint64 revision = 13;
@@ -439,8 +440,9 @@ message OfflineStatusLimits {
 // The complete list of organizations whose Corporate Profiles a recipient
 // organization admits.
 message AdmittedSourceOrganizations {
-  // The admitted organizations, at most 1024, in any order; an id named
-  // twice is refused. Empty admits none.
+  // The admitted organizations, at most 1024, in any order; an identical
+  // entry repeated counts once, and one id given two different names is
+  // refused with INVALID_ARGUMENT. Empty admits none.
   repeated AdmittedSourceOrganization organizations = 1;
 }
 
@@ -450,10 +452,12 @@ message AdmittedSourceOrganization {
   // it are decided on.
   sid.v1.ids.OrgId organization = 1;
   // The name this installation's administrators show and search the
-  // organization by, at most 128 characters; empty shows the id. Local
-  // presentation only: it is not the organization's own name, grants
-  // nothing and is never published.
-  string name = 2;
+  // organization by, at most 128 characters without control characters.
+  // Local presentation only: it is not the organization's own name, grants
+  // nothing, is never published and changes neither the revision nor the
+  // published admission. In a change, absent keeps the stored name and an
+  // empty one removes it; in LoginSettings, absent when none is held.
+  optional string name = 2;
 }
 
 // The settings to change; an absent field keeps its stored value. A field of
