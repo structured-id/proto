@@ -400,9 +400,11 @@ message LoginSettings {
   StatusPolicy status_policy = 14;
   // Present while these settings are not agreed with what the platform last
   // accepted from this installation's federation site: the site states
-  // nothing of them meanwhile, and sign-ins are still decided by them here.
-  // The administrator confirms them with UpdateLoginSettings, also one that
-  // changes nothing; the revision is then the platform's last accepted one
+  // nothing of them meanwhile. What sign-ins are decided by depends on the
+  // reason: see AdmissionComparisonReason.
+  // The administrator confirms them with UpdateLoginSettings and
+  // confirm_comparison, also with no other change; the revision is then the
+  // platform's last accepted one
   // when what is admitted equals what the platform accepted at every entry
   // that has a statement, and the next one otherwise.
   AdmissionComparison comparison = 15;
@@ -421,10 +423,14 @@ message AdmissionComparison {
 
 enum AdmissionComparisonReason {
   ADMISSION_COMPARISON_REASON_UNSPECIFIED = 0;
-  // The site recovered its registration on an empty installation.
+  // The site recovered its registration on an empty installation. The
+  // settings admit nobody, so incoming federated sign-in stays closed until
+  // the administrator confirms the settings explicitly.
   ADMISSION_COMPARISON_REASON_RECOVERED = 1;
   // The platform answered a statement of these settings with a higher
-  // revision, or with other conditions at the same revision.
+  // revision, or with other conditions at the same revision. The settings
+  // stay in force here and keep deciding every sign-in; only stating them
+  // to the platform waits for the administrator's confirmation.
   ADMISSION_COMPARISON_REASON_NOT_ACCEPTED = 2;
 }
 
@@ -551,6 +557,13 @@ message UpdateLoginSettingsRequest {
   // caller reads the settings again and decides anew. A command repeated
   // under its operation key answers with its recorded result instead.
   uint64 expected_revision = 14;
+  // The administrator confirms the settings waiting for comparison
+  // (LoginSettings.comparison), as they stand after this change, against
+  // the platform's record shown with them. Only this confirms them: any other
+  // change keeps them waiting and states nothing to the platform. Refused
+  // with FAILED_PRECONDITION while the settings wait for nothing or the
+  // platform's record was not brought yet, and nothing is changed.
+  bool confirm_comparison = 15;
 }
 
 enum RequiredAction {
