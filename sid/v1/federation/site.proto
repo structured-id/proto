@@ -19,6 +19,7 @@ syntax = "proto3";
 package sid.v1.federation;
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
@@ -45,7 +46,10 @@ service FederationSiteService {
   // when it is an enrolled site's certificate on a path this installation
   // admits, for this site's key, this installation's organization and only
   // addresses the installation is entered at. A renewal replaces the one
-  // held.
+  // held. With an admission reference, the login settings waiting for
+  // comparison (sid.v1.admin.LoginSettings.comparison) are compared with it
+  // from then on; a reference given while the settings wait for nothing is
+  // refused with FAILED_PRECONDITION and nothing is held.
   rpc HoldSiteCertificate(HoldSiteCertificateRequest) returns (FederationSite) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
@@ -108,6 +112,41 @@ message HoldSiteCertificateRequest {
   // The certificates above it (DER), its issuer first; may be empty when
   // the installation already holds the issuing platform certificate.
   repeated bytes chain = 2;
+  // What the platform last accepted from this site, as the organization's
+  // manager read it from the platform: given when the site recovers its
+  // registration or after the platform did not accept a statement of its
+  // settings. Absent leaves the comparison as it is.
+  SiteAdmissionReference admission_reference = 3;
+}
+
+// What the platform last accepted from one site, for every entry of its
+// registration. The organization's manager reads it from the platform and
+// carries it to the installation, which verifies each statement as the
+// site's own, signed with a key it held then, and compares its settings with
+// it before it states them again. It proves nothing of the site's current
+// key or settings and admits nobody.
+message SiteAdmissionReference {
+  // The site's organization, as selected by the manager.
+  sid.v1.ids.OrgId organization = 1;
+  // The site, as selected by the manager: a UUID in canonical text form.
+  string site = 2;
+  // One per entry of the site's registration, each mount exactly once: the
+  // complete set, so an entry missing from it is not known to be absent.
+  repeated EntryAdmissionReference entries = 3;
+}
+
+// What the platform holds for one entry of a site.
+message EntryAdmissionReference {
+  // The entry: one of the site's mounts, exactly.
+  string mount = 1;
+  oneof accepted {
+    // The statement the platform holds for this entry, exactly as it was
+    // published (sid.v1.federation.PublishSiteAdmissionRequest.statement).
+    bytes statement = 2;
+    // The platform holds no statement for this entry: the platform's
+    // confirmation, not a statement left out.
+    google.protobuf.Empty none = 3;
+  }
 }
 
 // The site an installation is enrolled as, as its certificate states it.

@@ -398,6 +398,60 @@ message LoginSettings {
   // authorities above that issuer on what the installation holds. It admits
   // nobody by itself, and changing it is a change of these settings.
   StatusPolicy status_policy = 14;
+  // Present while these settings are not agreed with what the platform last
+  // accepted from this installation's federation site: the site states
+  // nothing of them meanwhile. What sign-ins are decided by depends on the
+  // reason: see AdmissionComparisonReason.
+  // The administrator confirms them with UpdateLoginSettings and
+  // confirm_comparison, also with no other change; the revision is then the
+  // platform's last accepted one
+  // when what is admitted equals what the platform accepted at every entry
+  // that has a statement, and the next one otherwise.
+  AdmissionComparison comparison = 15;
+}
+
+// Login settings waiting for comparison with what the platform last
+// accepted from the site.
+message AdmissionComparison {
+  // Why the settings wait.
+  AdmissionComparisonReason reason = 1;
+  // What the platform last accepted, one per entry of the site, sorted by
+  // mount; empty while no reference was given, and the settings cannot be
+  // confirmed until one is (FAILED_PRECONDITION).
+  repeated EntryAdmission entries = 2;
+}
+
+enum AdmissionComparisonReason {
+  ADMISSION_COMPARISON_REASON_UNSPECIFIED = 0;
+  // The site recovered its registration on an empty installation. The
+  // settings admit nobody, so incoming federated sign-in stays closed until
+  // the administrator confirms the settings explicitly.
+  ADMISSION_COMPARISON_REASON_RECOVERED = 1;
+  // The platform answered a statement of these settings with a higher
+  // revision, or with other conditions at the same revision. The settings
+  // stay in force here and keep deciding every sign-in; only stating them
+  // to the platform waits for the administrator's confirmation.
+  ADMISSION_COMPARISON_REASON_NOT_ACCEPTED = 2;
+}
+
+// What the platform last accepted for one entry of the site.
+message EntryAdmission {
+  // The entry: one of the site's mounts, exactly.
+  string mount = 1;
+  // The conditions accepted; absent when the platform holds none.
+  AcceptedEntryAdmission accepted = 2;
+}
+
+// The conditions of a statement the platform accepted.
+message AcceptedEntryAdmission {
+  // As LoginSettings.revision.
+  uint64 revision = 1;
+  // As LoginSettings.allow_personal_profiles.
+  bool allow_personal_profiles = 2;
+  // As LoginSettings.allow_foreign_corporate_profiles.
+  bool allow_foreign_corporate_profiles = 3;
+  // The organizations admitted, sorted by id, each once.
+  repeated sid.v1.ids.OrgId admitted_source_organizations = 4;
 }
 
 // What must be known of withdrawals before a presented certificate is
@@ -503,6 +557,13 @@ message UpdateLoginSettingsRequest {
   // caller reads the settings again and decides anew. A command repeated
   // under its operation key answers with its recorded result instead.
   uint64 expected_revision = 14;
+  // The administrator confirms the settings waiting for comparison
+  // (LoginSettings.comparison), as they stand after this change, against
+  // the platform's record shown with them. Only this confirms them: any other
+  // change keeps them waiting and states nothing to the platform. Refused
+  // with FAILED_PRECONDITION while the settings wait for nothing or the
+  // platform's record was not brought yet, and nothing is changed.
+  bool confirm_comparison = 15;
 }
 
 enum RequiredAction {
