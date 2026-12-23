@@ -24,7 +24,12 @@ service PlatformCaService {
     option (sid.v1.common.access) = { open: "public trust material: the platform CA set and its revocation list" };
     // Recipients verify issued credentials under it, in every level.
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
-    option (google.api.http) = { get: "/.well-known/sid-ca/index.json" };
+    // A hosted installation publishes its own set at its issuer path, the
+    // address its participant certificate registers.
+    option (google.api.http) = {
+      get: "/.well-known/sid-ca/index.json"
+      additional_bindings {get: "/i/{issuer_handle}/.well-known/sid-ca/index.json"}
+    };
   }
 
   // The current CRL of one published generation: a google.api.HttpBody of
@@ -42,17 +47,29 @@ service PlatformCaService {
     option (sid.v1.common.access) = { open: "public trust material: the platform CA set and its revocation list" };
     // The status recipients check an issued credential against.
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
-    option (google.api.http) = { get: "/.well-known/sid-ca/{generation}/crl" };
+    option (google.api.http) = {
+      get: "/.well-known/sid-ca/{generation}/crl"
+      additional_bindings {get: "/i/{issuer_handle}/.well-known/sid-ca/{generation}/crl"}
+    };
   }
 }
 
-// The admitted set takes no input: the platform publishes one statement.
-message GetPlatformCasRequest {}
+// The installation publishes one statement; the handle only says at which of
+// its addresses it was read.
+message GetPlatformCasRequest {
+  // The issuer handle of a hosted installation's issuer path
+  // `https://<host>/i/<handle>`, where the hosting dispatch already sent the
+  // request to that installation; empty on the root route.
+  string issuer_handle = 1;
+}
 
 // Which generation's CRL is read.
 message GetPlatformCaCrlRequest {
   // The generation's number, as PlatformCa.generation states it.
   uint32 generation = 1;
+  // The issuer handle of a hosted installation's issuer path, as in
+  // GetPlatformCasRequest; empty on the root route.
+  string issuer_handle = 2;
 }
 
 // The admitted platform CA set at one revision.
