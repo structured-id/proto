@@ -282,6 +282,10 @@ enum ErrorReason {
   // statement's organization, site and entry, or the statement is outside
   // its time. Publishing the same statement again cannot succeed.
   SITE_ADMISSION_NOT_AUTHENTIC = 136;
+  // A claim freshness request is not answered: it is not its site's own or
+  // not in its time, or its client may not ask about that Binding or those
+  // claims now. Which of these it was is not said.
+  CLAIM_FRESHNESS_NOT_PERMITTED = 143;
 
   // ── FAILED_PRECONDITION (continued) ────────────────────────
 
