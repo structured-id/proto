@@ -1,0 +1,109 @@
+// StructuredID claim freshness: an installation asks the issuer of a
+// federated identity whether the fields it was given at a sign-in still hold,
+// between sign-ins and without the holder.
+//
+// The installation names its own verified copy; the issuer compares it with
+// the answer the holder approved and says of each fact that copy discloses
+// whether it still stands. Nothing the installation does not already hold is
+// revealed: no new value, no field it was refused or never given, no
+// revision. Asking is optional: a sign-in is verified without it.
+syntax = "proto3";
+
+package sid.v1.federation;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
+
+// ClaimFreshnessService answers installations registered at this issuer as
+// federation site clients.
+service ClaimFreshnessService {
+  // Whether the facts of one held answer still stand. The request
+  // authenticates itself with the site's participant certificate, and the
+  // client it names must be registered here now for exactly that site.
+  // A request that is not authentic or in its time, a client not admitted
+  // now, a Binding that is not that client's organization's and claims beyond
+  // what the client may ask are all refused alike (PERMISSION_DENIED,
+  // CLAIM_FRESHNESS_NOT_PERMITTED), so a refusal tells nothing of the fields.
+  // Evidence that cannot be read now is UNAVAILABLE: what the installation
+  // holds is then neither confirmed nor stale.
+  //
+  // Nothing is stored or changed: the same request within its time is
+  // answered again with what stands then.
+  rpc CheckClaimFreshness(CheckClaimFreshnessRequest) returns (CheckClaimFreshnessResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_ISSUED_CREDENTIAL;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = {open: "the request authenticates itself with the site's participant certificate, as stated above"};
+    option (google.api.http) = {
+      post: "/i/{issuer_handle}/federation/claim-freshness"
+      body: "*"
+      additional_bindings: {
+        post: "/federation/claim-freshness"
+        body: "*"
+      }
+    };
+  }
+}
+
+message CheckClaimFreshnessRequest {
+  // The handle of the issuer asked, bound from the path
+  // `https://<host>/i/<handle>`; empty on the root route, which names the
+  // installation's root-addressed base issuer.
+  string issuer_handle = 1;
+  // The site's signed request: a JWS in the General JSON Serialization of
+  // type `sid-claim-freshness-request+jws`, carrying the site's certificate
+  // and the certificates above it. It names the issuer, the client, the
+  // Binding, the claims and, by a digest made for this request alone, the
+  // copy held.
+  bytes request = 2;
+}
+
+message CheckClaimFreshnessResponse {
+  oneof answer {
+    // The copy is the approved answer, and the issuer asked is the source of
+    // its fields: what it says of each disclosed claim.
+    ClaimFacts facts = 1;
+    // The copy named is not the approved answer: the installation may hold an
+    // incomplete or a replaced one. It does not say that a field changed.
+    google.protobuf.Empty not_the_approved_copy = 2;
+    // The answer of another installation, the source of the fields, obtained
+    // for the one asked. The caller verifies that source's signature; the
+    // installation asked does not vouch for it.
+    SignedClaimFreshness signed = 3;
+  }
+}
+
+message ClaimFacts {
+  // The claims with a disclosed fact, in the request's order. A claim that
+  // was refused or absent in the approved answer is left out.
+  repeated ClaimFact claims = 1;
+}
+
+// What stands of one disclosed claim. Its value and its confirmation are
+// separate facts: a value can still stand when its confirmation does not.
+message ClaimFact {
+  // The claim's name, as requested.
+  string name = 1;
+  // Whether the disclosed value is still the field's; absent when no value
+  // was disclosed.
+  optional bool value_current = 2;
+  // Whether the disclosed confirmation still stands; absent when none was
+  // disclosed.
+  optional bool confirmation_current = 3;
+}
+
+// A source's own signed answer.
+message SignedClaimFreshness {
+  // A JWS in the General JSON Serialization of type
+  // `sid-claim-freshness-result+jws`: the source, the digest of the exact
+  // request answered, when the source checked and the same facts as above.
+  bytes statement = 1;
+  // The certificate of the source's field attestation signer (DER), then the
+  // certificates above it.
+  repeated bytes signer = 2;
+  // The source installation's participant certificate (DER), then the
+  // certificates above it: where its organization publishes the status of
+  // the signer. Empty when the source holds none.
+  repeated bytes source_site = 3;
+}
