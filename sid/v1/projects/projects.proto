@@ -396,6 +396,20 @@ service ProjectService {
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { patch: "/v1/clients/{client_id}" body: "*" };
   }
+  // Replace the secret of a client that authenticates with one: the new
+  // secret is answered once and the one before no longer authenticates the
+  // client. Everything else about the client stays, a federation site's
+  // admission included. A retry under the same operation answers with the
+  // application and an empty secret, and rotates nothing. A client that
+  // holds no secret (public, or registered with its own keys) is
+  // FAILED_PRECONDITION (INVALID_STATE) and stays as it is.
+  rpc RotateClientSecret(RotateClientSecretRequest) returns (CreateApplicationResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = { keyed: true };
+    option (google.api.http) = { post: "/v1/clients/{client_id}/secret" body: "*" };
+  }
 
   // Protected-resource role. Its indicator is unique: a new addition of a
   // taken indicator is refused and adds nothing.
@@ -670,8 +684,8 @@ message CreateApplicationRequest {
 }
 
 // The application, and the client secret when a client role that holds a
-// secret was created. The secret is returned only here and never stored in
-// plaintext.
+// secret was created or its secret was replaced. The secret is returned only
+// here and never stored in plaintext.
 message CreateApplicationResponse {
   Application application = 1;
   string client_secret = 2;
@@ -752,6 +766,20 @@ message UpdateClientRoleRequest {
   // identifier and credentials stay. A delivery already owed is sent to the
   // endpoint registered when it is attempted, and is not sent once removed.
   optional BackchannelLogout backchannel_logout = 14;
+  // Replaces a federation site client's admission statement (see
+  // ClientRoleSettings.participant_admission) with a current one of the same
+  // site, for example after the site got a new participant certificate; left
+  // out, it is unchanged. It is verified as at registration and must name the
+  // organization, site and mount the client is registered for. Otherwise, or
+  // for a client that is no federation site, INVALID_ARGUMENT, field
+  // `participant_admission`, and nothing is changed. The client identifier,
+  // issuer, callback, secret and access stay.
+  optional bytes participant_admission = 15;
+}
+
+// Whose secret is replaced.
+message RotateClientSecretRequest {
+  string client_id = 1;
 }
 
 // A client's default resource, set as a whole by an update.
