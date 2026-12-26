@@ -143,7 +143,8 @@ message ConsentDetails {
   // (RFC 6749 §3.3), in the order requested. Approval grants exactly these.
   repeated string scopes = 8;
   // The claims these scopes release, one entry each, with the sharing
-  // choices the user may make for it.
+  // choices the user may make for it. Empty when only the client is decided
+  // (`presentation`).
   repeated ConsentClaim claims = 9;
   // How the selected identity is shown to the user: the display name of the
   // Profile signing in, for the user's own recognition. Never sent to the
@@ -160,8 +161,12 @@ message ConsentDetails {
   // the value to a federation site: the root of the selected Profile's
   // version they are opened or placed at (32 bytes). Empty otherwise.
   bytes root = 13;
-  // For AWAITING_PRESENTATION only: the held disclosure the browser
-  // presents. Absent otherwise.
+  // For AWAITING_PRESENTATION, the held disclosure the browser presents. For
+  // AWAITING_CONSENT, set when the disclosure the user approved for this
+  // recipient already answers its site's request and only the client is
+  // decided: what the client receives once approved, shown and not decided
+  // again. The approval carries none of it; the browser presents it in the
+  // operation the continuation leads to. Absent otherwise.
   HeldPresentation presentation = 14;
 }
 
