@@ -35,9 +35,9 @@ service RegistrationInvitationService {
   // allowance, before the answer. One request reference of a site is one
   // invitation: asked again, it answers the same link with the same end and
   // counts nothing, also when no invitation is left; once that invitation can
-  // no longer be used, FAILED_PRECONDITION, without saying whether it was
-  // used. A reference already used for another entry is refused
-  // PERMISSION_DENIED.
+  // no longer be used, FAILED_PRECONDITION (INVALID_STATE), without saying
+  // whether it was used. A reference already used for another entry is
+  // refused PERMISSION_DENIED.
   rpc IssueRegistrationInvitation(IssueRegistrationInvitationRequest) returns (IssuedRegistrationInvitation) {
     // Recording the invitation is a change the platform's maintenance
     // barrier holds.
