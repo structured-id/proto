@@ -23,7 +23,9 @@ message RetryRule {
     // the `sid-operation-period` metadata (SID-Operation-Period in HTTP:
     // one canonical unsigned decimal period from OperationService). A
     // retry under the same context answers with the result recorded by the
-    // first commit and applies nothing again; a call with a missing,
+    // first commit and applies nothing again; a method whose result can end
+    // before the retry (a link that expires) says so, and answers it only
+    // while it holds. A call with a missing,
     // malformed or duplicated context is refused before any effect, and
     // one under a retired period with OPERATION_EXPIRED.
     bool keyed = 1;

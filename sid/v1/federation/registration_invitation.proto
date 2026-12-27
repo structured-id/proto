@@ -1,43 +1,51 @@
-// StructuredID registration invitation: an enrolled federation site invites
-// one visitor to register an account with the platform
-// (sid.v1.federation.RegistrationInvitationService).
+// StructuredID registration invitation: the platform issues an enrolled
+// federation site an invitation for one visitor to register an account with
+// the platform (sid.v1.federation.RegistrationInvitationService).
 //
-// Served by the platform. The invitation authenticates itself: it is signed
-// with the key of the site's participant certificate and names the site's
-// organization, site and entry, which the certificate scopes, and a
-// single-use code the site drew for the visitor. The platform decides
-// whether that organization may invite now; the answer gives the site only
-// the address to send its visitor to. The site learns nothing of the account
-// the visitor may register, and receives no credential.
+// Served by the platform. The site's request authenticates itself: it is
+// signed with the key of the site's participant certificate and names the
+// site's organization, site and entry, which the certificate scopes, and the
+// request's own reference. The platform decides whether that organization may
+// invite now and draws the invitation; the answer gives the site only the
+// link for its visitor and its end. The site learns nothing of the account
+// the visitor may register.
 syntax = "proto3";
 
 package sid.v1.federation;
 
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 
-// RegistrationInvitationService takes an enrolled site's invitations.
+// RegistrationInvitationService issues invitations to enrolled sites.
 service RegistrationInvitationService {
-  // Admit the site's invitation of one visitor. It is admitted when its
-  // participant certificate stands on a path to an admitted platform
-  // intermediate, is not known revoked, is for the federation participant
-  // purpose and enrolls exactly the invitation's organization, site and
-  // entry, when the invitation is within its time, and when the platform
+  // Issue the invitation the site's signed request asks for. The request is
+  // accepted when its participant certificate stands on a path to an admitted
+  // platform intermediate, is not known revoked, is for the federation
+  // participant purpose and enrolls exactly the request's organization, site
+  // and entry, when the request is within its time, and when the platform
   // currently permits that organization to invite; otherwise
   // PERMISSION_DENIED, or UNAVAILABLE while the certificate's status cannot
-  // be read. The admission is recorded once for the site and code before the
-  // answer; the platform opens the visitor's registration only when the
-  // visitor arrives at the answered address.
-  rpc AdmitRegistrationInvitation(AdmitRegistrationInvitationRequest) returns (RegistrationInvitationAdmission) {
-    // Recording the admission is a change the platform's maintenance
+  // be read. Only then, an organization with no invitation left to issue is
+  // refused RESOURCE_EXHAUSTED (QUOTA_EXCEEDED).
+  //
+  // The invitation is recorded, and counted against the organization's
+  // allowance, before the answer. One request reference of a site is one
+  // invitation: asked again, it answers the same link with the same end and
+  // counts nothing, also when no invitation is left; once that invitation can
+  // no longer be used, FAILED_PRECONDITION, without saying whether it was
+  // used. A reference already used for another entry is refused
+  // PERMISSION_DENIED.
+  rpc IssueRegistrationInvitation(IssueRegistrationInvitationRequest) returns (IssuedRegistrationInvitation) {
+    // Recording the invitation is a change the platform's maintenance
     // barrier holds.
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
-    option (sid.v1.common.access) = { open: "the invitation authenticates itself with the site's participant certificate, as stated above" };
+    option (sid.v1.common.access) = { open: "the request authenticates itself with the site's participant certificate, as stated above" };
     option (sid.v1.common.retry) = {
-      natural: "an invitation is admitted once by its site and code: the same invitation again answers the same address, records nothing new and opens no second registration"
+      natural: "an invitation is issued once by its site and request reference: the same reference again answers the same link while it can be used, records nothing new and counts nothing"
     };
     option (google.api.http) = {
       post: "/v1/federation/registration-invitations"
@@ -46,18 +54,22 @@ service RegistrationInvitationService {
   }
 }
 
-message AdmitRegistrationInvitationRequest {
-  // The site's signed invitation: a JWS in the General JSON Serialization
+message IssueRegistrationInvitationRequest {
+  // The site's signed request: a JWS in the General JSON Serialization
   // (RFC 7515 §7.2.1) of type `sid-registration-invitation+jws`, signed with
-  // the site's key (ES256, RFC 7518 §3.4), carrying the site's certificate
-  // and the certificates above it.
-  bytes invitation = 1;
+  // the site's key (ES256, RFC 7518 §3.4), carrying the request reference (a
+  // UUID the site draws for one visitor and repeats on a retry), the site's
+  // certificate and the certificates above it.
+  bytes request = 1;
 }
 
-// Where the invited visitor goes.
-message RegistrationInvitationAdmission {
+// An invitation as issued, for the site to give its visitor.
+message IssuedRegistrationInvitation {
   // The platform's https address the site sends its visitor's browser to.
-  // It continues this admission only; it is no credential of the site or
-  // the visitor and opens nothing until the visitor arrives.
-  string continue_at = 1;
+  // Whoever holds it may register one account with it until it ends, so the
+  // site gives it to its visitor only.
+  string link = 1;
+
+  // When the link ends, by the platform's clock. A retry never moves it.
+  google.protobuf.Timestamp expires_at = 2;
 }
