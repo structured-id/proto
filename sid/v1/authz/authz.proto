@@ -1009,11 +1009,34 @@ message ListPoliciesRequest {
   PolicyScope scope = 1;
   int32 page_size = 2;
   string page_token = 3;
+  // Also answer `inherited`. Needs no authority beyond reading the policies
+  // of `scope`.
+  bool include_inherited = 4;
 }
 
 message ListPoliciesResponse {
+  // The policies of the requested scope itself.
   repeated Policy policies = 1;
   string next_page_token = 2;
+  // The policies of the wider scopes that decisions on the requested scope
+  // apply too, disabled ones included. All of them, on the first page only.
+  // Empty when none applies or when `include_inherited` was not set.
+  repeated InheritedPolicy inherited = 3;
+}
+
+// A policy of a wider scope that also applies to the scope being listed. Its
+// identity, name and text are left out: reading or changing the policy needs
+// authority over the scope it belongs to.
+message InheritedPolicy {
+  // The scope the policy belongs to.
+  PolicyScope scope = 1;
+  // What it does to a request it matches. That it applies here does not mean
+  // it matches any particular request.
+  PolicyEffect effect = 2;
+  // Whether it takes part in decisions.
+  bool enabled = 3;
+  // Stored revision: 0 when created, moved on by every change.
+  uint64 revision = 4;
 }
 
 // ── Policy evaluation ────────────────────────────────────────────────
