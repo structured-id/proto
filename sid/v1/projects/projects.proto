@@ -48,7 +48,7 @@ message Application {
   // The protected-resource role, when the application has one.
   optional ProtectedResource resource = 5;
   // Stored revision of the application record; moves on with every change
-  // of its name.
+  // of its name or of who operates it.
   uint64 revision = 6;
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp updated_at = 8;
@@ -56,6 +56,16 @@ message Application {
   // which SID provisions and keeps; unset for an administrator's application.
   // Its roles and access are shown like any other application's.
   SystemIntegration system_integration = 9;
+  // Whether the installation's organization itself operates this application,
+  // whoever wrote its software. Declared by an administrator, or by SID for
+  // an integration it provisions. An ordinary sign-in to such an application,
+  // for a resource the organization also operates or for the issuer's
+  // UserInfo, needs no consent of the user to the profile fields it asks for.
+  // False is an outside application: the user decides. Belonging to the
+  // organization (OAuthClient.org_id) does not imply it. A client that adds a
+  // redirect URI to its own registration (UpdateRegisteredClient) ends the
+  // declaration until an administrator makes it again.
+  bool operated_by_organization = 10;
 }
 
 // An integration of the installation with itself, provisioned by SID.
@@ -681,6 +691,10 @@ message CreateApplicationRequest {
   // or, for a client with `participant_admission`, the organization that
   // statement authenticates. Naming any other organization is refused.
   sid.v1.ids.OrgId org_id = 5;
+  // See Application.operated_by_organization. True together with a client's
+  // `participant_admission` is INVALID_ARGUMENT, field
+  // `operated_by_organization`: another organization operates that site.
+  bool operated_by_organization = 6;
 }
 
 // The application, and the client secret when a client role that holds a
@@ -709,6 +723,13 @@ message ListApplicationsResponse {
 message UpdateApplicationRequest {
   sid.v1.ids.ApplicationId id = 1;
   optional string name = 2;
+  // Declare or withdraw Application.operated_by_organization; absent leaves
+  // it as it is. A withdrawal ends what the application was given without a
+  // decision of the user, a declaration adds nothing to tokens and sessions
+  // issued before it. Declaring it for another organization's federation site
+  // is INVALID_ARGUMENT, field `operated_by_organization`; changing it on one
+  // of the installation's own integrations is FAILED_PRECONDITION.
+  optional bool operated_by_organization = 3;
 }
 
 message DeleteApplicationRequest {
