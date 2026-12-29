@@ -1369,9 +1369,13 @@ message SignInContext {
   // Present only when this browser presents the protected cookie of a
   // sign-in pending at this issuer for this same continuation: a federated
   // return of the account's own Profile, its assignment confirmed, that owes
-  // one of the account's own factors. The page completes it with these
-  // methods (RequestStepUp, CompleteStepUp under that cookie and this CSRF
-  // value), then continues the same request; the owner is not chosen again.
+  // one of the account's own factors or the passkey its policy requires. The
+  // page completes it with the allowed methods (RequestStepUp,
+  // CompleteStepUp) or registers one of the enrollable ones
+  // (WebAuthnRegistrationStart, WebAuthnRegistrationFinish), under that
+  // cookie and this CSRF value, then continues the same request; the owner
+  // is not chosen again. A factor that leaves the registration owed answers
+  // CompleteStepUp with that requirement: this read then offers it.
   // Absent for the continuation alone, another continuation or another
   // cookie. Reading it consumes nothing and starts no challenge.
   optional StepUpOffer pending_sign_in = 5;
@@ -1387,19 +1391,27 @@ enum SignInBranch {
   SIGN_IN_BRANCH_FEDERATION = 2;
 }
 
-// The step-up a live session may complete for one authorization request.
+// The next step a live session or a pending sign-in may complete for one
+// authorization request.
 message StepUpOffer {
   // The methods that can satisfy this request, from the account's enrolled
   // factors, the session's decay and the client's requirements
   // (RequestStepUp computes the same set). Empty when no enrolled factor
   // can: the existing enrollment, recovery or refusal policy then decides;
-  // an empty list never means the password suffices.
+  // an empty list alone never means that the password suffices or that a
+  // factor may be enrolled.
   repeated StepUpMethod allowed_methods = 1;
   // The CSRF token of the live session or pending sign-in the cookie names,
-  // which the page echoes in `x-csrf-token` on RequestStepUp and
-  // CompleteStepUp. Returned only to this origin-checked read;
-  // CompleteStepUp replaces it with the session's cookie.
+  // which the page echoes in `x-csrf-token` on RequestStepUp,
+  // CompleteStepUp and the pending sign-in's passkey registration. Returned
+  // only to this origin-checked read; the step that completes the sign-in
+  // replaces it with the session's cookie.
   string browser_csrf = 2;
+  // The factors the account may register now to complete a pending sign-in:
+  // the issuer lists one only while that registration is the next step it
+  // admits. Empty while an enrolled factor comes first, and always for a
+  // live session's step-up. Registering a factor raises no level.
+  repeated StepUpMethod enrollable_factors = 3;
 }
 
 // A token endpoint request (RFC 6749 §3.2). A DPoP proof is not a field of
