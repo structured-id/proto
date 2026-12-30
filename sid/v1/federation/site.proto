@@ -128,8 +128,8 @@ message HoldSiteCertificateRequest {
 message SiteAdmissionReference {
   // The site's organization, as selected by the manager.
   sid.v1.ids.OrgId organization = 1;
-  // The site, as selected by the manager: a UUID in canonical text form.
-  string site = 2;
+  // The site, as selected by the manager.
+  sid.v1.ids.SiteId site = 2;
   // One per entry of the site's registration, each mount exactly once: the
   // complete set, so an entry missing from it is not known to be absent.
   repeated EntryAdmissionReference entries = 3;
@@ -153,9 +153,8 @@ message EntryAdmissionReference {
 message FederationSite {
   // The organization the site belongs to: this installation's.
   sid.v1.ids.OrgId organization = 1;
-  // The site's identifier, assigned by the platform at enrollment: a UUID
-  // in canonical text form.
-  string site = 2;
+  // The site, assigned by the platform at its first enrollment.
+  sid.v1.ids.SiteId site = 2;
   // The addresses the certificate lets the site speak for; as
   // SiteEnrollmentRequest.mounts.
   repeated string mounts = 3;

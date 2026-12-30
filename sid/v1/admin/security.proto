@@ -389,9 +389,10 @@ message AnomalyEventLog {
 }
 
 message AnomalyEvent {
-  string id = 1;
+  sid.v1.ids.AnomalyEventId id = 1;
   string rule_id = 2;
-  string profile_id = 3;
+  // The Profile whose sign-in attempt the rule reacted to.
+  sid.v1.ids.ProfileId profile_id = 3;
   // Address the event was observed from; absent when none was recorded.
   sid.v1.common.IpAddress ip_address = 4;
   string description = 5;

@@ -93,6 +93,17 @@ message OrgId {
   bytes value = 1;
 }
 
+// An installation enrolled as a site of an organization: the same across the
+// renewals, re-keys and recoveries of its enrollment, also beside other
+// sites of the organization. Its participant certificate names the site by
+// this value's text form.
+message SiteId {
+  // Exactly 16 bytes: an RFC 9562 UUID of version 7 and the RFC 9562 variant,
+  // in network byte order. Nil, max, other lengths, versions and variants are
+  // invalid. Issued by SID; compared by exact byte equality.
+  bytes value = 1;
+}
+
 // A logical OIDC issuer: one issuing authority for one recipient
 // organization. Internal; its public URL names it by an opaque handle.
 message IssuerId {
@@ -362,6 +373,15 @@ message InviteId {
 // One upstream identity provider configured for brokered sign-in. Not the
 // client_id SID holds at that provider.
 message UpstreamProviderId {
+  // Exactly 16 bytes: an RFC 9562 UUID of version 7 and the RFC 9562 variant,
+  // in network byte order. Nil, max, other lengths, versions and variants are
+  // invalid. Issued by SID; compared by exact byte equality.
+  bytes value = 1;
+}
+
+// One recorded reaction of an anomaly rule to a sign-in attempt: the
+// reference the anomaly event log names it by.
+message AnomalyEventId {
   // Exactly 16 bytes: an RFC 9562 UUID of version 7 and the RFC 9562 variant,
   // in network byte order. Nil, max, other lengths, versions and variants are
   // invalid. Issued by SID; compared by exact byte equality.
