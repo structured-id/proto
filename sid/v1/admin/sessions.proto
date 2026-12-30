@@ -11,6 +11,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/ids/ids.proto";
 
 // SessionService provides admin-level session management across all users.
@@ -85,7 +86,8 @@ message AdminSession {
   // Application (client) that initiated the session.
   string client_id = 5;
   string client_name = 6;
-  string ip_address = 7;
+  // Address the session was opened from; absent when none was recorded.
+  sid.v1.common.IpAddress ip_address = 7;
   string user_agent = 8;
   SessionAuthMethod auth_method = 9;
   google.protobuf.Timestamp started_at = 10;
@@ -120,7 +122,8 @@ message AdminListSessionsRequest {
   string client_id = 3;
   // Only sessions of this local profile; absent lists every profile.
   sid.v1.ids.ProfileId profile_id = 4;
-  string ip_address = 5;
+  // Only sessions opened from this address; absent lists every address.
+  sid.v1.common.IpAddress ip_address = 5;
   SessionAuthMethod auth_method = 6;
   google.protobuf.Timestamp started_after = 7;
   google.protobuf.Timestamp started_before = 8;

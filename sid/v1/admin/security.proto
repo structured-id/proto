@@ -11,6 +11,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/ids/ids.proto";
 
 service SecurityService {
@@ -391,7 +392,8 @@ message AnomalyEvent {
   string id = 1;
   string rule_id = 2;
   string profile_id = 3;
-  string ip_address = 4;
+  // Address the event was observed from; absent when none was recorded.
+  sid.v1.common.IpAddress ip_address = 4;
   string description = 5;
   int32 risk_score = 6;
   google.protobuf.Timestamp timestamp = 7;
