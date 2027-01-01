@@ -1,0 +1,101 @@
+// StructuredID invitation notice: a federation site tells the SID
+// installation that holds a username that the username's holder is invited to
+// register at the site, and opens the invitation when the holder comes.
+//
+// InvitationNoticeService is served by the authority of the name: the
+// platform for a global username, the installation serving the domain for
+// `alice#acme.example`. The notice carries a reference to the invitation,
+// never its code: whoever reads it can register nothing with it. The
+// authority finds the holder and chooses how to tell them; the site learns
+// neither. InvitationReturnService is served by the inviting installation:
+// it is where the holder's browser arrives from the notice.
+syntax = "proto3";
+
+package sid.v1.federation;
+
+import "google/api/annotations.proto";
+import "google/api/httpbody.proto";
+import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
+import "sid/v1/common/operation.proto";
+import "sid/v1/ids/ids.proto";
+
+// InvitationNoticeService takes the notices of enrolled sites.
+service InvitationNoticeService {
+  // Take one notice for the holder of the username it names. The notice is
+  // accepted when its participant certificate stands on a path to an admitted
+  // platform intermediate, is not known revoked and enrolls exactly the
+  // notice's organization, site and entry, and when the notice is within its
+  // time; otherwise PERMISSION_DENIED, or UNAVAILABLE while the certificate's
+  // status cannot be read. A username that is not well-formed, or of a domain
+  // this installation does not serve, is INVALID_ARGUMENT.
+  //
+  // The answer says that the notice was taken and by which site, not that
+  // anyone was told: a username nobody holds and a holder who cannot be
+  // reached are answered like any other. The first notice of an invitation
+  // fixes its holder: a repeat reaches nobody else, whoever holds the
+  // username by then.
+  rpc NotifyInvitation(NotifyInvitationRequest) returns (NotifyInvitationResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = {open: "the notice authenticates itself with the site's participant certificate, as stated above"};
+    option (sid.v1.common.retry) = {
+      natural: "a notice is taken once by its site and invitation: a repeat is answered as the first, tells nobody again and never moves the invitation to another holder"
+    };
+    option (google.api.http) = {
+      post: "/v1/federation/invitation-notices"
+      body: "*"
+    };
+  }
+}
+
+// InvitationReturnService opens a delivered invitation at the installation
+// that issued it.
+service InvitationReturnService {
+  // A browser navigation: a redirect to the page the invitation was created
+  // for, with the invitation's reference as its `invitation` parameter and
+  // never the code. The page starts the sign-in with it
+  // (StartFederatedEntryRequest.invitation). An invitation that is unknown,
+  // ended, used up or whose page is no longer registered is answered with one
+  // and the same page. Opening it accepts nothing and changes nothing.
+  rpc OpenInvitation(OpenInvitationRequest) returns (google.api.HttpBody) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_SIGN_IN;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = {open: "the holder arrives from a notice before any session; the reference grants nothing"};
+    option (google.api.http) = {
+      get: "/i/{issuer_handle}/auth/invitations/{invitation.value}"
+      additional_bindings {get: "/auth/invitations/{invitation.value}"}
+    };
+  }
+}
+
+message NotifyInvitationRequest {
+  // The site's signed notice: a JWS in the General JSON Serialization
+  // (RFC 7515 §7.2.1) of type `sid-invitation-notice+jws`, signed with the
+  // site's key (ES256, RFC 7518 §3.4), carrying the site's certificate and
+  // the certificates above it. It names the invitation, the username, the
+  // site's entry, the inviter and the application as the holder is shown
+  // them, and when the invitation ends. It names no address to open: that is
+  // OpenInvitation below the certified entry.
+  bytes notice = 1;
+}
+
+message NotifyInvitationResponse {
+  // The receiving site's signed receipt: a JWS in the General JSON
+  // Serialization of type `sid-invitation-receipt+jws`, signed with that
+  // site's key and carrying its participant certificate. It states the
+  // SHA-256 digest of exactly the notice taken and the entry it was taken at,
+  // so the sender knows which site to expect the holder's confirmation from.
+  // It says nothing of the username. Empty from the platform, which the
+  // sender already knows as the only authority of global usernames.
+  bytes receipt = 1;
+}
+
+message OpenInvitationRequest {
+  // The opaque handle of the installation issuer the notice was sent from,
+  // bound from the path `https://<host>/i/<handle>`; empty on the root route,
+  // which names the installation's root-addressed base issuer.
+  string issuer_handle = 1;
+  // The invitation to open.
+  sid.v1.ids.InviteId invitation = 2;
+}
