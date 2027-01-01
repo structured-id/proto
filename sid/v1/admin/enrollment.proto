@@ -341,6 +341,16 @@ message Invite {
 
   // When the invite was created, set by the server.
   google.protobuf.Timestamp created_at = 12;
+
+  // The application whose page `link` opens; absent for an invite to the
+  // installation itself.
+  optional sid.v1.ids.ApplicationId application_id = 13;
+
+  // The complete link to send to the invited user, fixed when the invite was
+  // created. Absent when the invite is a code only: the installation serves
+  // no account pages, or the page it was created for was removed or ended
+  // since (UpdateApplicationRequest.end_previous_pages).
+  optional string link = 14;
 }
 
 // One registration that used an invite.
@@ -459,6 +469,14 @@ message CreateInviteRequest {
   // The invite has no use limit, whatever the policy's default. Refused with
   // INVALID_ARGUMENT together with a nonzero max_uses.
   bool unlimited_uses = 5;
+
+  // The application the user is invited to: Invite.link opens its
+  // ApplicationPages.invitation_path. Any application of the installation the
+  // inviter names, not the inviter's own. Without that page registered the
+  // request is FAILED_PRECONDITION (ErrorInfo.reason FEATURE_NOT_CONFIGURED)
+  // and creates nothing; an unknown or inactive application is NOT_FOUND.
+  // Absent: an invite to the installation itself.
+  optional sid.v1.ids.ApplicationId application_id = 6;
 }
 
 message ListInvitesRequest {
@@ -526,6 +544,10 @@ message BulkCreateInvitesRequest {
 
   // The codes have no use limit; as in CreateInviteRequest.unlimited_uses.
   bool unlimited_uses = 6;
+
+  // The application the users are invited to; as in
+  // CreateInviteRequest.application_id.
+  optional sid.v1.ids.ApplicationId application_id = 7;
 }
 
 message BulkCreateInvitesResponse {

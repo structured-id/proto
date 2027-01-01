@@ -663,7 +663,9 @@ message EmailSettings {
   // Microsoft 365: Azure AD tenant ID (GUID or domain name).
   // Required when xoauth2_provider == M365.
   string xoauth2_tenant_id = 11;
-  // OAuth2 client ID (app registration). Required for both M365 and Google.
+  // Microsoft 365: the app registration's client ID. Required when
+  // xoauth2_provider == M365. Google: not used, the service account key names
+  // its account.
   string xoauth2_client_id = 12;
   // OAuth2 client secret. Write-only — never returned in GetEmailSettings.
   // M365: Azure AD client secret. Google: not used (service account key instead).
@@ -734,8 +736,7 @@ enum XOAuth2ProviderType {
   // Required config: xoauth2_tenant_id, xoauth2_client_id, xoauth2_client_secret.
   XOAUTH2_PROVIDER_TYPE_M365 = 1;
   // Google Workspace via service account JWT bearer token exchange.
-  // Required config: xoauth2_client_id (service account email),
-  //                  xoauth2_service_account_key (JSON key file content).
+  // Required config: xoauth2_service_account_key (JSON key file content).
   XOAUTH2_PROVIDER_TYPE_GOOGLE = 2;
 }
 
