@@ -567,17 +567,17 @@ service AuthService {
     };
     option (google.api.http) = { post: "/v1/auth/registration/email/resend" body: "*" };
   }
-  // Confirms the address with its code and opens the registration's
-  // context: an HttpOnly cookie for a browser (with the CSRF token of its
+  // Confirms the address with its code, or with a mailed invitation, and
+  // opens the registration's context: an HttpOnly cookie for a browser (with the CSRF token of its
   // later steps in the answer) or `authorization` metadata for a native
   // client, never a token in the body. The context admits the registration's
   // first passkey only: no account call, consent or grant.
   rpc VerifyEmailRegistration(VerifyEmailRegistrationRequest) returns (VerifyEmailRegistrationResponse) {
-    option (sid.v1.common.access) = { open: "self-registration: the registration's code session authenticates the call" };
+    option (sid.v1.common.access) = { open: "self-registration: the registration's code session, or the proof of a mailed invitation, authenticates the call" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
-      ceremony: "the code session is consumed by its first valid code; wrong codes count toward its attempt limit"
+      ceremony: "the code session is consumed by its first valid code; wrong codes count toward its attempt limit; a mailed invitation opens a new context each time and one account is committed with it"
     };
     option (google.api.http) = { post: "/v1/auth/registration/email/verify" body: "*" };
   }
@@ -1007,6 +1007,17 @@ message OpaqueZkppRegistrationStartRequest {
   // other modes, and while the administrator claim is open: the claim token
   // alone admits that registration, whatever the mode.
   optional string invite_code = 4;
+  // What the page took from the `mailbox` fragment parameter of a mailed
+  // invitation link. It shows that the registrant reads the mailbox the
+  // invitation was sent to: when `principal` is that address, the account is
+  // created with it confirmed. In any other case (another address, an ended
+  // invitation, a link used before) the registration goes on and the address
+  // stays unconfirmed. Used up when the account commits; a commit that finds
+  // it used or ended meanwhile is refused (REGISTRATION_RESTRICTED,
+  // requirement `invite`) and creates nothing. It admits nobody: under an
+  // invite-only policy `invite_code` is still required, and is then the code
+  // of the same invitation. Bearer secret: never logged or echoed.
+  optional string mailbox_proof = 5;
 }
 
 message OpaqueZkppRegistrationStartResponse {
@@ -2144,12 +2155,33 @@ message ResendEmailRegistrationResponse {
   uint32 expires_in_seconds = 1;
 }
 
+// One of the two: the code of a started registration, or a mailed invitation.
 message VerifyEmailRegistrationRequest {
   // The registration's code session, from
   // StartEmailRegistrationResponse.otp_session_id.
   sid.v1.ids.OtpSessionId otp_session_id = 1;
   // The code from the mail, as typed.
   string code = 2;
+  // The mailed invitation that confirms the address instead of a code: the
+  // registration starts here, no code is sent, and the two fields above are
+  // left out (INVALID_ARGUMENT otherwise).
+  optional MailedInvitation invitation = 3;
+}
+
+// A registration opened from the link of a mailed invitation.
+message MailedInvitation {
+  // The email address the new account registers with, as the registrant typed
+  // it: the one the invitation was mailed to.
+  string principal = 1;
+  // What the page took from the link's `mailbox` fragment parameter. For
+  // another address, an ended invitation or a link used before, the answer is
+  // UNAUTHENTICATED (TOKEN_EXPIRED) and the client continues with
+  // StartEmailRegistration, which sends a code. Opening the registration does
+  // not use it up; the commit of the account does. Bearer secret: never
+  // logged or echoed.
+  string mailbox_proof = 2;
+  // The invitation's code, as in StartEmailRegistrationRequest.
+  optional string invite_code = 3;
 }
 
 message VerifyEmailRegistrationResponse {

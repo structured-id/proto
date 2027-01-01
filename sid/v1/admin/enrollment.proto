@@ -486,8 +486,11 @@ message CreateInviteRequest {
 }
 
 // Where an invitation is delivered. It says only how to reach someone: it is
-// no claim of the future account, restricts nobody from using the code and is
-// never part of a later answer. The answer to the creation says that the
+// no claim of the future account and never part of a later answer. Whoever
+// holds the code can still present it; the link mailed to an `email`
+// destination carries besides it, in the fragment parameter `mailbox`, what
+// confirms that address once for a new account. Invite.link never has it, so
+// neither the inviter nor a shared link confirms an address. The answer to the creation says that the
 // delivery was accepted, not that it arrived: an unknown name and a holder who
 // cannot be reached are answered like any other.
 message InviteDestination {
