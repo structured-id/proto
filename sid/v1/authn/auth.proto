@@ -44,6 +44,13 @@ service AuthService {
   // Stores the registration's password operation and prepares its history
   // (which may create or replace the owner's history key), so a retry is a new
   // operation, not the same answer.
+  //
+  // With the context VerifyEmailRegistration opened (its cookie and CSRF
+  // token, or its bearer), start and finish register that registration's
+  // password: `principal` is the confirmed address, `invite_code` and
+  // `claim_token` are the ones its StartEmailRegistration was given and are
+  // not read again, and the finish commits the account with the address
+  // confirmed and spends the context.
   rpc OpaqueZkppRegistrationStart(OpaqueZkppRegistrationStartRequest) returns (OpaqueZkppRegistrationStartResponse) {
     option (sid.v1.common.access) = { open: "RFC 9807 §5: self-registration, admitted by the enrollment policy and the registration's own state" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
@@ -535,24 +542,28 @@ service AuthService {
     option (google.api.http) = { post: "/v1/auth/otp/resend" body: "*" };
   }
 
-  // ── Passwordless registration (email code, first passkey) ──
+  // ── Registration with a confirmed email address (email code, first factor) ──
   //
-  // A new local account whose first credential is a passkey: an email code
-  // confirms the address and opens the registration's context, which admits
-  // only that registration's first passkey. Registering the key opens no
-  // session; the account then signs in with it (WebAuthnAuthentication*).
+  // A new local account whose address is confirmed before it exists: an email
+  // code opens the registration's context, which admits only that
+  // registration's first factor, a passkey (PasskeyRegistration*) or a
+  // password (OpaqueZkppRegistration*). Registering it opens no session; the
+  // account then signs in with it.
 
   // Admits the registration under the enrollment policy (instance claim,
   // registration switch, enrollment mode, invite) before anything about the
   // address is told, then mails a code to it. When admitted, an address
   // already registered is refused before a code is created or sent
-  // (ALREADY_EXISTS, EMAIL_ALREADY_REGISTERED).
+  // (ALREADY_EXISTS, EMAIL_ALREADY_REGISTERED). A page no passkey can be
+  // created at is refused before that (FAILED_PRECONDITION,
+  // FEATURE_NOT_CONFIGURED), unless the code of an invite delivered to this
+  // address is presented, whose registration can finish with a password.
   rpc StartEmailRegistration(StartEmailRegistrationRequest) returns (StartEmailRegistrationResponse) {
     option (sid.v1.common.access) = { open: "self-registration: admitted by the enrollment policy and the registration's own state" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
-      ceremony: "each start opens its own code session under the rate limit; nothing is registered before its passkey finish"
+      ceremony: "each start opens its own code session under the rate limit; nothing is registered before its first factor's finish"
     };
     option (google.api.http) = { post: "/v1/auth/registration/email/start" body: "*" };
   }
@@ -567,17 +578,17 @@ service AuthService {
     };
     option (google.api.http) = { post: "/v1/auth/registration/email/resend" body: "*" };
   }
-  // Confirms the address with its code, or with a mailed invitation, and
-  // opens the registration's context: an HttpOnly cookie for a browser (with the CSRF token of its
-  // later steps in the answer) or `authorization` metadata for a native
-  // client, never a token in the body. The context admits the registration's
-  // first passkey only: no account call, consent or grant.
+  // Confirms the address with its code and opens the registration's context:
+  // an HttpOnly cookie for a browser (with the CSRF token of its later steps
+  // in the answer) or `authorization` metadata for a native client, never a
+  // token in the body. The context admits the registration's first factor
+  // only, one passkey or one password: no account call, consent or grant.
   rpc VerifyEmailRegistration(VerifyEmailRegistrationRequest) returns (VerifyEmailRegistrationResponse) {
-    option (sid.v1.common.access) = { open: "self-registration: the registration's code session, or the proof of a mailed invitation, authenticates the call" };
+    option (sid.v1.common.access) = { open: "self-registration: the registration's code session authenticates the call" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENCY_UNKNOWN;
     option (sid.v1.common.retry) = {
-      ceremony: "the code session is consumed by its first valid code; wrong codes count toward its attempt limit; a mailed invitation opens a new context each time and one account is committed with it"
+      ceremony: "the code session is consumed by its first valid code; wrong codes count toward its attempt limit"
     };
     option (google.api.http) = { post: "/v1/auth/registration/email/verify" body: "*" };
   }
@@ -1003,21 +1014,17 @@ message OpaqueZkppRegistrationStartRequest {
   // Invite code an administrator issued. Required while the installation's
   // enrollment mode is invite-only; the account spends one use of it when it
   // is created, and an unknown, expired, revoked or used-up code refuses the
-  // registration (REGISTRATION_RESTRICTED, requirement `invite`). Ignored in
-  // other modes, and while the administrator claim is open: the claim token
+  // registration (REGISTRATION_RESTRICTED, requirement `invite`), as does the
+  // code of an invite delivered to somebody else (InviteDestination). Ignored
+  // in other modes, and while the administrator claim is open: the claim token
   // alone admits that registration, whatever the mode.
+  //
+  // In every mode, the code of an invite delivered to the very address in
+  // `principal` is refused (requirement `verified_email`) until the registrant
+  // confirms that address: the client calls StartEmailRegistration with the
+  // same address and code, then starts here again with the context
+  // VerifyEmailRegistration opened.
   optional string invite_code = 4;
-  // What the page took from the `mailbox` fragment parameter of a mailed
-  // invitation link. It shows that the registrant reads the mailbox the
-  // invitation was sent to: when `principal` is that address, the account is
-  // created with it confirmed. In any other case (another address, an ended
-  // invitation, a link used before) the registration goes on and the address
-  // stays unconfirmed. Used up when the account commits; a commit that finds
-  // it used or ended meanwhile is refused (REGISTRATION_RESTRICTED,
-  // requirement `invite`) and creates nothing. It admits nobody: under an
-  // invite-only policy `invite_code` is still required, and is then the code
-  // of the same invitation. Bearer secret: never logged or echoed.
-  optional string mailbox_proof = 5;
 }
 
 message OpaqueZkppRegistrationStartResponse {
@@ -2111,7 +2118,7 @@ message ResendOtpResponse {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// Passwordless registration (email code, first passkey)
+// Registration with a confirmed email address (email code, first factor)
 // ══════════════════════════════════════════════════════════════════════════
 
 message StartEmailRegistrationRequest {
@@ -2121,8 +2128,9 @@ message StartEmailRegistrationRequest {
   // this path.
   string principal = 1;
   // The invite code the registrant presents, for an installation whose
-  // enrollment mode requires one. Checked at start; spent only when the
-  // registration commits.
+  // enrollment mode requires one, or the code of an invite delivered to this
+  // address. Checked at start; spent only when the registration commits. An
+  // invite delivered to somebody else admits nobody by its code.
   optional string invite_code = 2;
   // The installation's one-time claim token, while the installation has
   // never been claimed: the registration enrolls this sign-in for the
@@ -2155,38 +2163,17 @@ message ResendEmailRegistrationResponse {
   uint32 expires_in_seconds = 1;
 }
 
-// One of the two: the code of a started registration, or a mailed invitation.
 message VerifyEmailRegistrationRequest {
   // The registration's code session, from
   // StartEmailRegistrationResponse.otp_session_id.
   sid.v1.ids.OtpSessionId otp_session_id = 1;
   // The code from the mail, as typed.
   string code = 2;
-  // The mailed invitation that confirms the address instead of a code: the
-  // registration starts here, no code is sent, and the two fields above are
-  // left out (INVALID_ARGUMENT otherwise).
-  optional MailedInvitation invitation = 3;
-}
-
-// A registration opened from the link of a mailed invitation.
-message MailedInvitation {
-  // The email address the new account registers with, as the registrant typed
-  // it: the one the invitation was mailed to.
-  string principal = 1;
-  // What the page took from the link's `mailbox` fragment parameter. For
-  // another address, an ended invitation or a link used before, the answer is
-  // UNAUTHENTICATED (TOKEN_EXPIRED) and the client continues with
-  // StartEmailRegistration, which sends a code. Opening the registration does
-  // not use it up; the commit of the account does. Bearer secret: never
-  // logged or echoed.
-  string mailbox_proof = 2;
-  // The invitation's code, as in StartEmailRegistrationRequest.
-  optional string invite_code = 3;
 }
 
 message VerifyEmailRegistrationResponse {
-  // Seconds until the registration's context expires: its first passkey
-  // must be registered before then.
+  // Seconds until the registration's context expires: its first passkey or
+  // password must be registered before then.
   int64 expires_in = 1;
   // For a browser: the CSRF token its later registration steps send in
   // `x-csrf-token` with the context's cookie. Absent for a native client,

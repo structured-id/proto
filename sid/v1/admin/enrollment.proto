@@ -491,14 +491,15 @@ message CreateInviteRequest {
   sid.v1.common.InviteDisplay display = 8;
 }
 
-// Where an invitation is delivered. It says only how to reach someone: it is
-// no claim of the future account and never part of a later answer. Whoever
-// holds the code can still present it; the link mailed to an `email`
-// destination carries besides it, in the fragment parameter `mailbox`, what
-// confirms that address once for a new account. Invite.link never has it, so
-// neither the inviter nor a shared link confirms an address. The answer to the
-// creation says that the delivery was accepted, not that it arrived: an unknown
-// name and a holder who cannot be reached are answered like any other.
+// Whom an invitation is delivered to, and the only one it is for: shared or
+// forwarded, its code and link admit nobody else. A new account uses the invite
+// of an `email` destination by registering with that address and confirming it
+// with the code mailed during that registration; the invitation itself, its
+// link or its delivery confirms no address. An invite delivered to a username
+// is for the user who holds it and admits no new account by its code. The
+// destination is never part of a later answer. The answer to the creation says
+// that the delivery was accepted, not that it arrived: an unknown name and a
+// holder who cannot be reached are answered like any other.
 message InviteDestination {
   // Exactly one. The inviter states in which scope a name is looked up: the
   // same name can be held here and in the federation, and the server never
