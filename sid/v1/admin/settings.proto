@@ -90,14 +90,13 @@ service RealmService {
   // settings in force is FEATURE_NOT_CONFIGURED; settings that cannot be
   // used, or an administrator without an email address, is INVALID_STATE; a
   // provider that refuses or does not answer is DEPENDENCY_UNAVAILABLE with a
-  // RetryInfo delay.
+  // RetryInfo delay. A retry of a completed test sends nothing more; another
+  // test is another command.
   rpc SendTestEmail(google.protobuf.Empty) returns (google.protobuf.Empty) {
-    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
-    option (sid.v1.common.retry) = {
-      natural: "the test stores nothing: a repeated call sends the calling administrator one more test message"
-    };
+    option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/realm/email/test" body: "*" };
   }
 
