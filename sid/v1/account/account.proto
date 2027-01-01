@@ -11,6 +11,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/identity/identity.proto";
 import "sid/v1/ids/ids.proto";
 
@@ -718,9 +719,9 @@ message ReceivedInvitation {
   // The invitation at the installation that issued it. It grants nothing.
   sid.v1.ids.InviteId invite_id = 1;
 
-  // Who invites, as the inviting installation names itself. Shown to the
-  // receiver as that installation's own statement.
-  string inviter_name = 2;
+  // The inviting installation, as it names itself. Shown to the receiver as
+  // that installation's own statement; empty when it has no name.
+  string site_name = 2;
 
   // The application the receiver is invited to, as the inviting installation
   // names it; empty for an invitation to the installation itself.
@@ -734,6 +735,10 @@ message ReceivedInvitation {
 
   // When the invitation ends; absent for one without an end.
   optional google.protobuf.Timestamp expires_at = 6;
+
+  // Who invites and to what, in the inviting application's words; absent when
+  // it gave none.
+  sid.v1.common.InviteDisplay display = 7;
 }
 
 message ListReceivedInvitationsRequest {

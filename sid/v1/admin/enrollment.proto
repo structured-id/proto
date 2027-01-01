@@ -18,6 +18,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/ids/ids.proto";
 
 // EnrollmentService manages registration gating policies, invite codes,
@@ -483,6 +484,11 @@ message CreateInviteRequest {
   // The invitation is delivered as a link, so a page must open it: as for
   // application_id, without one the request is refused and creates nothing.
   InviteDestination destination = 7;
+
+  // What the invited user is shown, kept with the invitation through every
+  // delivery. INVALID_ARGUMENT for a label that is not as InviteDisplay says.
+  // Absent: the user is shown the installation and the application.
+  sid.v1.common.InviteDisplay display = 8;
 }
 
 // Where an invitation is delivered. It says only how to reach someone: it is
@@ -490,9 +496,9 @@ message CreateInviteRequest {
 // holds the code can still present it; the link mailed to an `email`
 // destination carries besides it, in the fragment parameter `mailbox`, what
 // confirms that address once for a new account. Invite.link never has it, so
-// neither the inviter nor a shared link confirms an address. The answer to the creation says that the
-// delivery was accepted, not that it arrived: an unknown name and a holder who
-// cannot be reached are answered like any other.
+// neither the inviter nor a shared link confirms an address. The answer to the
+// creation says that the delivery was accepted, not that it arrived: an unknown
+// name and a holder who cannot be reached are answered like any other.
 message InviteDestination {
   // Exactly one. The inviter states in which scope a name is looked up: the
   // same name can be held here and in the federation, and the server never
