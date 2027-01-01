@@ -74,10 +74,33 @@ message PublicUiSettings {
   // and the page shows no local form. An installation choice, the same for
   // every visitor: whether one account holds a password or a passkey changes
   // nothing here, and each ceremony still decides at its own step.
+  // GetPublicUiSettings answers a browser page for the page's own origin:
+  // "webauthn" is left out where this installation admits no passkey ceremony
+  // at that origin, and passkey_pages may then name the pages that run one. A
+  // watch, and a caller that is no browser page, read the installation's
+  // choice itself.
   repeated string sign_in_methods = 6;
 
   // Whether this installation serves self-service password reset now. False
   // shows no reset link; it never refuses a reset already started, which the
   // server decides at its own step.
   bool password_reset_open = 7;
+
+  // Where a user continues with a passkey instead of the asking page. Set
+  // only in the answer of GetPublicUiSettings to a page whose origin admits no
+  // passkey ceremony, while the installation's own pages admit one. Absent in
+  // that answer, no passkey can be used for the request and the page offers
+  // the other methods alone.
+  PasskeyPages passkey_pages = 8;
+}
+
+// The installation's own pages that run its passkey ceremonies. A page sends
+// the user there with the authorization request it was opened for (rd), so
+// the same request goes on.
+message PasskeyPages {
+  // The sign-in page, an absolute URL.
+  string sign_in_url = 1;
+
+  // The registration page, an absolute URL.
+  string registration_url = 2;
 }
