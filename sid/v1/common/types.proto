@@ -32,6 +32,21 @@ message InviteDisplay {
   string destination_name = 2;
 }
 
+// A browser's Web Push subscription (W3C Push API `PushSubscription`): where
+// its push service takes messages for it, and the keys they are encrypted to.
+message WebPushSubscription {
+  // Required: the push service endpoint, an https URL.
+  string endpoint = 1;
+
+  // Required: the subscription's P-256 public key, 65 octets uncompressed
+  // (RFC 8291 section 3.1, `p256dh`).
+  bytes p256dh = 2;
+
+  // Required: the subscription's authentication secret, 16 octets
+  // (RFC 8291 section 3.2, `auth`).
+  bytes auth = 3;
+}
+
 // One IP host address as API data, such as the address a stored session or
 // audit record holds. It is never a client's statement about its own
 // address. A field of this type that is absent means the address is unknown

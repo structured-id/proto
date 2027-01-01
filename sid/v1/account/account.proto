@@ -329,6 +329,51 @@ service AccountService {
     option (google.api.http) = { put: "/v1/account/notification-preferences" body: "*" };
   }
 
+  // ── Push to this device ──
+
+  // Whether this installation sends Web Push, the key to subscribe with, and
+  // whether the caller receives it at the subscription this browser holds. A
+  // browser holding one that is not the caller's was another user's: the page
+  // drops it (`PushSubscription.unsubscribe`) before it offers push. The
+  // endpoint is a capability, so it travels in the body.
+  rpc GetPushStatus(GetPushStatusRequest) returns (PushStatus) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (google.api.http) = { post: "/v1/account/push:status" body: "*" };
+  }
+
+  // Have the caller's notifications reach this browser, by the categories and
+  // channels of the notification preferences. The subscription stays when the
+  // calling session expires: a notification reaches a user who is not signed
+  // in, and opening what it names asks for a sign-in. It ends with
+  // RemovePushSubscription, with the sign-out or the revocation of the
+  // session that set it last, when the push service reports it gone, and when
+  // another user sets it: a browser notifies one user. FAILED_PRECONDITION
+  // FEATURE_NOT_CONFIGURED where this installation sends no Web Push;
+  // INVALID_ARGUMENT for a subscription no message can be encrypted to.
+  rpc SetPushSubscription(SetPushSubscriptionRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = {
+      natural: "an endpoint is kept once: a repeat leaves the same subscription"
+    };
+    option (google.api.http) = { put: "/v1/account/push" body: "*" };
+  }
+
+  // Send the named browser nothing more. One that is not subscribed for the
+  // caller answers the same.
+  rpc RemovePushSubscription(RemovePushSubscriptionRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.retry) = {
+      natural: "removing a subscription that is gone changes nothing"
+    };
+    option (google.api.http) = { post: "/v1/account/push:remove" body: "*" };
+  }
+
   // ── Received invitations ──
 
   // The invitations to applications delivered to the caller that neither
@@ -702,7 +747,11 @@ message NotificationPreferences {
 }
 
 message NotificationCategoryPreference {
-  string category = 1;          // "security_alerts", "login_notifications", etc.
+  // "security_alerts", "login_notifications", "session_reminders",
+  // "invitations" or "marketing". "invitations" are those delivered to the
+  // caller: with both channels, one shown on a subscribed device is not
+  // mailed as well. Without any, they stay in ListReceivedInvitations.
+  string category = 1;
   bool enabled = 2;             // Whether this category is active (ignored for mandatory)
   repeated string channels = 3; // "email", "sms", "web_push", "app_push"
   bool mandatory = 4;           // Server-set: true for security_alerts (read-only for client)
@@ -710,6 +759,34 @@ message NotificationCategoryPreference {
 
 message UpdateNotificationPreferencesRequest {
   repeated NotificationCategoryPreference categories = 1;
+}
+
+// ── Push messages ──
+
+message GetPushStatusRequest {
+  // The endpoint of the subscription this browser holds; empty when it holds
+  // none.
+  string endpoint = 1;
+}
+
+message PushStatus {
+  // The key a page subscribes with (`applicationServerKey`, RFC 8292), 65
+  // octets uncompressed; empty where this installation sends no Web Push.
+  bytes application_server_key = 1;
+
+  // Whether the caller's notifications reach the endpoint asked about.
+  bool subscribed = 2;
+}
+
+message RemovePushSubscriptionRequest {
+  // Required: the endpoint of the subscription to drop.
+  string endpoint = 1;
+}
+
+message SetPushSubscriptionRequest {
+  // Required: this browser's subscription, made with
+  // PushStatus.application_server_key.
+  sid.v1.common.WebPushSubscription subscription = 1;
 }
 
 // ── Received invitation messages ──
