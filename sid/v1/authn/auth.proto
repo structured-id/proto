@@ -2550,6 +2550,7 @@ message CompletePasswordResetResponse {
   // Seconds until the delivered credential expires; absent with session_id.
   optional int32 expires_in = 2;
   // Where the page offers to return: ApplicationPages.return_path of the
-  // application the reset was requested for. Absent when it registers none.
+  // application the reset was requested for. Absent when it registers none,
+  // and, like the session, on a retry of a completed reset.
   optional string return_url = 3;
 }
