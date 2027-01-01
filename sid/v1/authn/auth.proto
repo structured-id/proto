@@ -1379,6 +1379,10 @@ message SignInContext {
   // Absent for the continuation alone, another continuation or another
   // cookie. Reading it consumes nothing and starts no challenge.
   optional StepUpOffer pending_sign_in = 5;
+  // Where the page sends a user without an account: the
+  // ApplicationPages.registration_path of the request's application. Absent
+  // when it registers none: the page offers its own registration.
+  optional string registration_url = 6;
 }
 
 // A way a sign-in page completes an authorization request at its issuer.
@@ -1757,11 +1761,13 @@ message RequestMagicLinkRequest {
   // User-provided login identifier. Server sends magic link to this email/phone.
   // Anti-enumeration: server returns success even if principal doesn't exist.
   string principal = 1;
-  // OAuth2 client that initiated the magic link flow (determines redirect).
+  // The client whose application's own page the link opens, as in
+  // RequestPasswordResetRequest.client_id, for
+  // ApplicationPages.magic_link_path.
   string client_id = 2;
-  // Where to redirect user after successful verification.
-  // Must match registered redirect_uris for the client.
-  string redirect_uri = 3;
+  // The authorization request the user is signing in for, as in
+  // RequestPasswordResetRequest.continuation.
+  string continuation = 3;
 }
 
 message RequestMagicLinkResponse {
@@ -2467,8 +2473,21 @@ message ConfirmAccountDeletionResponse {
 
 message RequestPasswordResetRequest {
   string principal = 1;            // email, phone, or username
-  string client_id = 2;           // OAuth2 client (for redirect)
-  string redirect_uri = 3;
+  // The client whose application's own page the link opens
+  // (ApplicationPages.password_reset_path): a public selector at the
+  // addressed issuer, without the client's secret. It grants nothing and
+  // chooses no URL. Without the page registered the request is
+  // FAILED_PRECONDITION (ErrorInfo.reason FEATURE_NOT_CONFIGURED); an unknown
+  // or inactive client, or another issuer's, is INVALID_ARGUMENT, field
+  // `client_id`. Both are decided before the account is looked up. Empty: the
+  // page follows `continuation`, or is the issuer's own.
+  string client_id = 2;
+  // The authorization request the user is signing in for, as the sign-in page
+  // received it (GetSignInContextRequest.continuation). The link opens the
+  // page of the request's application when it registers one and the issuer's
+  // own otherwise. One the issuer does not hold, or of another client than
+  // `client_id`, is INVALID_ARGUMENT, field `continuation`.
+  string continuation = 3;
   string captcha_token = 4;       // If CAPTCHA required
 }
 
@@ -2530,4 +2549,8 @@ message CompletePasswordResetResponse {
   sid.v1.ids.SessionId session_id = 1;
   // Seconds until the delivered credential expires; absent with session_id.
   optional int32 expires_in = 2;
+  // Where the page offers to return: ApplicationPages.return_path of the
+  // application the reset was requested for. Absent when it registers none,
+  // and, like the session, on a retry of a completed reset.
+  optional string return_url = 3;
 }

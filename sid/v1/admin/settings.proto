@@ -84,18 +84,19 @@ service RealmService {
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { patch: "/v1/admin/realm/email" body: "*" };
   }
-  // Connect to the configured email provider and authenticate, sending
-  // nothing. Succeeds when the provider accepts the connection. No provider
-  // configured is FEATURE_NOT_CONFIGURED; a stored configuration that cannot
-  // be used is INVALID_STATE; a provider that refuses or does not answer is
-  // DEPENDENCY_UNAVAILABLE with a RetryInfo delay.
-  rpc TestEmailConnection(google.protobuf.Empty) returns (google.protobuf.Empty) {
-    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+  // Send a test message with the email settings in force to the calling
+  // administrator's own email address. Succeeds when the provider accepts the
+  // message, which also shows that it accepts the configured sender. No
+  // settings in force is FEATURE_NOT_CONFIGURED; settings that cannot be
+  // used, or an administrator without an email address, is INVALID_STATE; a
+  // provider that refuses or does not answer is DEPENDENCY_UNAVAILABLE with a
+  // RetryInfo delay. A retry of a completed test sends nothing more; another
+  // test is another command.
+  rpc SendTestEmail(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
     option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
-    option (sid.v1.common.retry) = {
-      natural: "the test stores and sends nothing: each call opens one connection to the provider and reports whether it was accepted"
-    };
+    option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/realm/email/test" body: "*" };
   }
 
@@ -619,35 +620,52 @@ message SetFeatureRequest {
 
 // ── Email Settings messages ──
 
+// How the installation sends email: a provider and a way to sign in to it. For
+// a known provider SID supplies the server, port, encryption and token
+// address; EMAIL_PROVIDER_CUSTOM takes them from the administrator. An update
+// stores the settings whole, except a write-only secret left empty for the
+// same provider, sign-in and account, which keeps its stored value.
 message EmailSettings {
-  // SMTP server hostname (e.g. "smtp.office365.com").
+  // SMTP server hostname (e.g. "smtp.example.com"). Required for
+  // EMAIL_PROVIDER_CUSTOM and refused with INVALID_ARGUMENT for any other
+  // provider; empty in an answer for those.
   string smtp_host = 1;
-  // SMTP port. Canonical defaults: 587 (STARTTLS), 465 (SSL/TLS), 25 (none).
+  // SMTP port, usually 587 (STARTTLS), 465 (SSL/TLS) or 25 (none). For
+  // EMAIL_PROVIDER_CUSTOM only, as smtp_host; 0 in an answer otherwise.
   uint32 smtp_port = 2;
-  // Envelope From / From header address (e.g. "noreply@example.com").
+  // Envelope From / From header address (e.g. "noreply@example.com"). Empty
+  // in an update for a known provider means the account address in username;
+  // required for EMAIL_PROVIDER_CUSTOM.
   string from_address = 3;
   // Display name in From header (e.g. "Example IdP").
   string from_display_name = 4;
   // Optional Reply-To address. Empty = none.
   string reply_to = 5;
-  // TLS/encryption mode for the SMTP connection.
+  // TLS/encryption mode for the SMTP connection. For EMAIL_PROVIDER_CUSTOM
+  // only, as smtp_host; UNSPECIFIED in an answer otherwise.
   SmtpEncryptionType encryption = 6;
-  // Authentication method.
+  // How the installation signs in to the provider. Each provider admits only
+  // the ways named at its EmailProvider value; another is refused with
+  // INVALID_ARGUMENT.
   SmtpAuthType auth_type = 7;
-  // SMTP username for PLAIN/LOGIN or the email address for XOAUTH2.
+  // SMTP username for PLAIN/LOGIN or the sending mailbox for XOAUTH2.
   // Only set on update; never returned in GetEmailSettings.
   string username = 8;
-  // SMTP password for PLAIN/LOGIN. Write-only — never returned in GetEmailSettings.
+  // SMTP password or app password. Write-only: never returned in
+  // GetEmailSettings.
   string password = 9;
 
   // ── XOAUTH2 fields (auth_type == SMTP_AUTH_TYPE_XOAUTH2 only) ──────────
 
-  // OAuth2 provider: "m365" (Microsoft 365) or "google" (Google Workspace).
+  // Whose tokens XOAUTH2 uses. Required for EMAIL_PROVIDER_CUSTOM; a known
+  // provider implies it, and another one is refused with INVALID_ARGUMENT.
   XOAuth2ProviderType xoauth2_provider = 10;
   // Microsoft 365: Azure AD tenant ID (GUID or domain name).
   // Required when xoauth2_provider == M365.
   string xoauth2_tenant_id = 11;
-  // OAuth2 client ID (app registration). Required for both M365 and Google.
+  // Microsoft 365: the app registration's client ID. Required when
+  // xoauth2_provider == M365. Google: not used, the service account key names
+  // its account.
   string xoauth2_client_id = 12;
   // OAuth2 client secret. Write-only — never returned in GetEmailSettings.
   // M365: Azure AD client secret. Google: not used (service account key instead).
@@ -655,10 +673,43 @@ message EmailSettings {
   // Google Workspace: service account key JSON. Write-only.
   // Contains private key used to sign JWT assertions for the token exchange.
   string xoauth2_service_account_key = 14;
-  // Optional override for the OAuth2 token endpoint URL.
+  // Optional override for the OAuth2 token endpoint URL, for
+  // EMAIL_PROVIDER_CUSTOM only.
   // Defaults: M365 = https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token
   //           Google = https://oauth2.googleapis.com/token
   string xoauth2_token_endpoint = 15;
+
+  // The provider. Required in an update.
+  EmailProvider provider = 16;
+  // Where the settings in force come from. Server-derived; ignored in an
+  // update.
+  EmailSettingsSource source = 17;
+}
+
+// Who delivers the installation's email.
+enum EmailProvider {
+  EMAIL_PROVIDER_UNSPECIFIED = 0;
+  // Any SMTP server, addressed by the administrator. Every SmtpAuthType.
+  EMAIL_PROVIDER_CUSTOM = 1;
+  // A Google account or Workspace mailbox. USERNAME_PASSWORD with an app
+  // password, or XOAUTH2 with a service account key.
+  EMAIL_PROVIDER_GOOGLE = 2;
+  // The Google Workspace SMTP relay. USERNAME_PASSWORD with an app password.
+  EMAIL_PROVIDER_GOOGLE_RELAY = 3;
+  // A Microsoft 365 mailbox. XOAUTH2 with an application's client secret.
+  EMAIL_PROVIDER_MICROSOFT365 = 4;
+}
+
+// Where the email settings in force come from.
+enum EmailSettingsSource {
+  EMAIL_SETTINGS_SOURCE_UNSPECIFIED = 0;
+  // No settings: the installation sends no email.
+  EMAIL_SETTINGS_SOURCE_NONE = 1;
+  // Stored by an administrator. They take precedence over the environment.
+  EMAIL_SETTINGS_SOURCE_STORED = 2;
+  // The deployment's environment, in force only while none are stored and
+  // never copied into the store.
+  EMAIL_SETTINGS_SOURCE_ENVIRONMENT = 3;
 }
 
 enum SmtpEncryptionType {
@@ -672,10 +723,9 @@ enum SmtpAuthType {
   SMTP_AUTH_TYPE_UNSPECIFIED = 0;
   SMTP_AUTH_TYPE_NONE = 1;
   SMTP_AUTH_TYPE_USERNAME_PASSWORD = 2;
-  // OAuth2 bearer token via XOAUTH2 SASL mechanism.
-  // Required for Microsoft 365 (App Password deprecated Oct 2022) and
-  // Google Workspace SMTP relay. Credentials: OAuth2 client credentials flow
-  // (M365) or service account JWT exchange (Google).
+  // OAuth2 bearer token via the XOAUTH2 SASL mechanism, obtained with the
+  // client credentials flow (Microsoft 365) or a service account JWT exchange
+  // (Google).
   SMTP_AUTH_TYPE_XOAUTH2 = 3;
 }
 
@@ -686,8 +736,7 @@ enum XOAuth2ProviderType {
   // Required config: xoauth2_tenant_id, xoauth2_client_id, xoauth2_client_secret.
   XOAUTH2_PROVIDER_TYPE_M365 = 1;
   // Google Workspace via service account JWT bearer token exchange.
-  // Required config: xoauth2_client_id (service account email),
-  //                  xoauth2_service_account_key (JSON key file content).
+  // Required config: xoauth2_service_account_key (JSON key file content).
   XOAUTH2_PROVIDER_TYPE_GOOGLE = 2;
 }
 

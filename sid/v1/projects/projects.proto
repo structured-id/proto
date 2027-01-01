@@ -48,7 +48,7 @@ message Application {
   // The protected-resource role, when the application has one.
   optional ProtectedResource resource = 5;
   // Stored revision of the application record; moves on with every change
-  // of its name or of who operates it.
+  // of its name, of who operates it or of its pages.
   uint64 revision = 6;
   google.protobuf.Timestamp created_at = 7;
   google.protobuf.Timestamp updated_at = 8;
@@ -66,6 +66,41 @@ message Application {
   // redirect URI to its own registration (UpdateRegisteredClient) ends the
   // declaration until an administrator makes it again.
   bool operated_by_organization = 10;
+  // The sign-in and account pages the application serves itself; absent when
+  // it serves none and its users see the issuer's own.
+  optional ApplicationPages pages = 11;
+}
+
+// The pages an application's own frontend serves for its issuer's sign-in
+// and account flows. Only what is registered here receives a user or an
+// emailed link: a client's redirect URIs, a request's Host and a URL in a
+// request select nothing. Each path is optional, absolute under the frontend
+// (`/reset/new`), and plain: without a query, a fragment, a template or a
+// segment leading out of the frontend. SID adds the parameters of the
+// operation. A wrong value is INVALID_ARGUMENT and names its field.
+message ApplicationPages {
+  // Where the frontend is served, with its path prefix if it has one:
+  // https, or http on a loopback host; no credentials, query or fragment.
+  string frontend_url = 1;
+  // Where the authorization endpoint sends a user who must sign in, with the
+  // request to return to in `rd`. It must be on the same site (scheme and
+  // registrable domain) as the host whose ceremony endpoint sets the session
+  // cookie, InstallationAddresses.public_url; the issuer's URL may be on
+  // another domain and is not what it is compared with.
+  string sign_in_path = 2;
+  // Where the sign-in page sends a user without an account.
+  string registration_path = 3;
+  // The page an emailed password reset link opens, with `session` and
+  // `token`.
+  string password_reset_path = 4;
+  // The page an invite link opens, with `invite`. It may be the registration
+  // page.
+  string invitation_path = 5;
+  // The page an emailed sign-in link opens, with `session` and `token`.
+  string magic_link_path = 6;
+  // Where a user returns after an action completed on the issuer's own page.
+  // It receives no parameters: never a proof or a session.
+  string return_path = 7;
 }
 
 // An integration of the installation with itself, provisioned by SID.
@@ -695,6 +730,10 @@ message CreateApplicationRequest {
   // `participant_admission` is INVALID_ARGUMENT, field
   // `operated_by_organization`: another organization operates that site.
   bool operated_by_organization = 6;
+  // See Application.pages. Refused with INVALID_ARGUMENT, field `pages`, for
+  // another organization's federation site: that organization's issuer owns
+  // the accounts.
+  optional ApplicationPages pages = 7;
 }
 
 // The application, and the client secret when a client role that holds a
@@ -730,6 +769,20 @@ message UpdateApplicationRequest {
   // is INVALID_ARGUMENT, field `operated_by_organization`; changing it on one
   // of the installation's own integrations is FAILED_PRECONDITION.
   optional bool operated_by_organization = 3;
+  // Replaces Application.pages as a whole; an empty message removes them and
+  // absent leaves them as they are. A changed page applies to new requests:
+  // a link already requested keeps the page it was requested for. Removing a
+  // page ends the links still to be sent to it, and registering it again
+  // does not revive them. Refused as at creation, and with
+  // FAILED_PRECONDITION on the installation's own integrations.
+  optional ApplicationPages pages = 4;
+  // The addresses these pages had before no longer serve the application,
+  // for example a domain given up: what was requested for one is then sent
+  // neither there nor to the page replacing it, and an invite bound to one
+  // has no link. Unset, a replaced address keeps receiving what was requested
+  // for it. Applies to `pages` of this request, or to the registered ones
+  // when it is absent.
+  bool end_previous_pages = 5;
 }
 
 message DeleteApplicationRequest {
