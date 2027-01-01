@@ -43,8 +43,12 @@ service InvitationNoticeService {
       natural: "a notice is taken once by its site and invitation: a repeat is answered as the first, tells nobody again and never moves the invitation to another holder"
     };
     option (google.api.http) = {
-      post: "/v1/federation/invitation-notices"
+      post: "/i/{issuer_handle}/federation/invitation-notices"
       body: "*"
+      additional_bindings: {
+        post: "/federation/invitation-notices"
+        body: "*"
+      }
     };
   }
 }
@@ -70,6 +74,11 @@ service InvitationReturnService {
 }
 
 message NotifyInvitationRequest {
+  // The opaque handle of the entry the notice is handed to, bound from the
+  // path `https://<host>/i/<handle>`: two installations can share one host.
+  // Empty on the root route, which names the installation's root-addressed
+  // base issuer, and for the platform.
+  string issuer_handle = 1;
   // The site's signed notice: a JWS in the General JSON Serialization
   // (RFC 7515 §7.2.1) of type `sid-invitation-notice+jws`, signed with the
   // site's key (ES256, RFC 7518 §3.4), carrying the site's certificate and
@@ -77,7 +86,7 @@ message NotifyInvitationRequest {
   // site's entry, the inviter and the application as the holder is shown
   // them, and when the invitation ends. It names no address to open: that is
   // OpenInvitation below the certified entry.
-  bytes notice = 1;
+  bytes notice = 2;
 }
 
 message NotifyInvitationResponse {
