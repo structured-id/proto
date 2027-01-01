@@ -477,6 +477,40 @@ message CreateInviteRequest {
   // and creates nothing; an unknown or inactive application is NOT_FOUND.
   // Absent: an invite to the installation itself.
   optional sid.v1.ids.ApplicationId application_id = 6;
+
+  // Whom the installation delivers the invitation to, itself and until the
+  // invite ends. Absent: nobody; the inviter shares the answered code or link.
+  // The invitation is delivered as a link, so a page must open it: as for
+  // application_id, without one the request is refused and creates nothing.
+  InviteDestination destination = 7;
+}
+
+// Where an invitation is delivered. It says only how to reach someone: it is
+// no claim of the future account, restricts nobody from using the code and is
+// never part of a later answer. The answer to the creation says that the
+// delivery was accepted, not that it arrived: an unknown name and a holder who
+// cannot be reached are answered like any other.
+message InviteDestination {
+  // Exactly one. The inviter states in which scope a name is looked up: the
+  // same name can be held here and in the federation, and the server never
+  // chooses between the two. INVALID_ARGUMENT for an address or a name that
+  // is not well-formed.
+  oneof to {
+    // A mailbox; the message goes there through the installation's email
+    // provider. FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED) without one.
+    string email = 1;
+
+    // A username of this installation, without a domain.
+    string local_username = 2;
+
+    // A username of the federation: `alice` is a global one, held at the
+    // platform; `alice#acme.example` is the one the organization serving that
+    // domain assigned. The holder's own SID installation finds them and
+    // chooses how to tell them; it is given the page to return to and never
+    // the code. FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED) at an
+    // installation that is no member of the federation.
+    string federated_username = 3;
+  }
 }
 
 message ListInvitesRequest {

@@ -328,6 +328,36 @@ service AccountService {
     option (google.api.http) = { put: "/v1/account/notification-preferences" body: "*" };
   }
 
+  // ── Received invitations ──
+
+  // The invitations to applications delivered to the caller that neither
+  // ended nor were dismissed, newest first. Reading or opening one accepts
+  // nothing: the inviting installation decides when the caller enters there.
+  rpc ListReceivedInvitations(ListReceivedInvitationsRequest) returns (ListReceivedInvitationsResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
+      scopes: ["account.read"]
+    } };
+    option (google.api.http) = { get: "/v1/account/received-invitations" };
+  }
+
+  // Take one invitation off the caller's list. It spends no use and tells the
+  // inviter nothing. NOT_FOUND for one that was never delivered to the caller.
+  rpc DismissReceivedInvitation(DismissReceivedInvitationRequest) returns (google.protobuf.Empty) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
+    option idempotency_level = IDEMPOTENT;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
+      scopes: ["account.write"]
+    } };
+    option (sid.v1.common.retry) = {
+      natural: "a dismissed invitation is never listed again: a repeat finds it dismissed and answers as the first"
+    };
+    option (google.api.http) = { post: "/v1/account/received-invitations/{invite_id.value}/dismiss" body: "*" };
+  }
+
   // ── Passwordless ──
 
   // Get current passwordless status and requirement checks.
@@ -679,6 +709,51 @@ message NotificationCategoryPreference {
 
 message UpdateNotificationPreferencesRequest {
   repeated NotificationCategoryPreference categories = 1;
+}
+
+// ── Received invitation messages ──
+
+// An invitation as its receiver sees it.
+message ReceivedInvitation {
+  // The invitation at the installation that issued it. It grants nothing.
+  sid.v1.ids.InviteId invite_id = 1;
+
+  // Who invites, as the inviting installation names itself. Shown to the
+  // receiver as that installation's own statement.
+  string inviter_name = 2;
+
+  // The application the receiver is invited to, as the inviting installation
+  // names it; empty for an invitation to the installation itself.
+  string application_name = 3;
+
+  // The https address at the inviting installation that opens the invitation.
+  string open_url = 4;
+
+  // When the invitation was delivered, by this installation's clock.
+  google.protobuf.Timestamp received_at = 5;
+
+  // When the invitation ends; absent for one without an end.
+  optional google.protobuf.Timestamp expires_at = 6;
+}
+
+message ListReceivedInvitationsRequest {
+  // Invitations per page: 0 is the default (50), more than 500 is 500.
+  uint32 page_size = 1;
+
+  // The next_page_token of the previous page; empty for the first.
+  string page_token = 2;
+}
+
+message ListReceivedInvitationsResponse {
+  repeated ReceivedInvitation invitations = 1;
+
+  // The token of the next page; empty after the last.
+  string next_page_token = 2;
+}
+
+message DismissReceivedInvitationRequest {
+  // ReceivedInvitation.invite_id.
+  sid.v1.ids.InviteId invite_id = 1;
 }
 
 // ── Phone management messages ──
