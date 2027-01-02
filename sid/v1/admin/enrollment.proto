@@ -506,8 +506,19 @@ message InviteDestination {
   // chooses between the two. INVALID_ARGUMENT for an address or a name that
   // is not well-formed.
   oneof to {
-    // A mailbox; the message goes there through the installation's email
-    // provider. FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED) without one.
+    // A mailbox. One installation delivers it, settled when the invite is
+    // created and kept through every retry: this one, or, when it is a member
+    // of the federation, the one the address's domain publishes, and the
+    // platform where it publishes none. That installation first notifies the
+    // application of the account that confirmed exactly this address, if the
+    // account allows it, and mails the address when no application took the
+    // notification or no account confirmed it.
+    //
+    // FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED), the same for every
+    // address, so a refusal never tells whether an account holds it: without
+    // an email provider where this installation delivers itself, even when it
+    // sends push notifications; and at a member of the federation that is not
+    // set up to reach the others.
     string email = 1;
 
     // A username of this installation, without a domain.
