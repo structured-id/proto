@@ -27,8 +27,9 @@ service InvitationNoticeService {
   // platform intermediate, is not known revoked and enrolls exactly the
   // notice's organization, site and entry, and when the notice is within its
   // time; otherwise PERMISSION_DENIED, or UNAVAILABLE while the certificate's
-  // status cannot be read. A username that is not well-formed, or of a domain
-  // this installation does not serve, is INVALID_ARGUMENT.
+  // status cannot be read. A username or address that is not well-formed, or
+  // of a domain this installation does not serve, and a notice for another
+  // receiver are INVALID_ARGUMENT.
   //
   // The answer says that the notice was taken and by which site, not that
   // anyone was told: a username nobody holds and a holder who cannot be
@@ -82,10 +83,16 @@ message NotifyInvitationRequest {
   // The site's signed notice: a JWS in the General JSON Serialization
   // (RFC 7515 §7.2.1) of type `sid-invitation-notice+jws`, signed with the
   // site's key (ES256, RFC 7518 §3.4), carrying the site's certificate and
-  // the certificates above it. It names the invitation, the username, the
-  // site's entry, the inviter and the application as the holder is shown
-  // them, and when the invitation ends. It names no address to open: that is
-  // OpenInvitation below the certified entry.
+  // the certificates above it. It names the invitation, the username or
+  // email address invited, the inviter and the application as the holder is
+  // shown them, and when the invitation ends. Of addresses it names two:
+  // the inviting site's own certified entry, which it is signed for, and as
+  // `receiver` the exact entry of the site chosen to deliver it, absent when
+  // that is the platform. The platform and a site can be called at one root
+  // address; a site takes only a notice naming its own entry, and the
+  // platform hands one naming a site to that site and never delivers it
+  // itself. The notice carries no link to open: the holder is sent to
+  // OpenInvitation below the inviting site's entry.
   bytes notice = 2;
 }
 
