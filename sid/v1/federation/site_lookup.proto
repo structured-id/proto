@@ -16,12 +16,15 @@ import "sid/v1/common/maintenance.proto";
 // SiteLookupService is served at the gRPC root of every host an installation
 // is reached at: the caller does not know the site's address yet.
 service SiteLookupService {
-  // The one site that serves the domain now. A domain this host does not
-  // serve, one whose address is no longer certified for the site, and one
-  // that more than one address answers for are FAILED_PRECONDITION; a
-  // certificate whose status cannot be read is UNAVAILABLE. No refusal says
-  // that the domain publishes no site. Only the domain is asked for: neither
-  // whom a message is for nor what it says belongs here.
+  // The one site that serves the domain now. Two refusals are
+  // FAILED_PRECONDITION, told apart by the type of their violation:
+  // DOMAIN_NOT_SERVED where no site of this host answers for the domain, and
+  // DOMAIN_ENTRY_UNDETERMINED where one does and no single certified address
+  // can be named, which leaves the domain to no other site of the host.
+  // While a certificate's status cannot be read, or a site of the host that
+  // could hold the domain does not answer, the answer is UNAVAILABLE. No
+  // refusal says that the domain publishes no site. Only the domain is asked
+  // for: neither whom a message is for nor what it says belongs here.
   rpc FindSite(FindSiteRequest) returns (FindSiteResponse) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
