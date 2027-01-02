@@ -339,7 +339,10 @@ service AccountService {
   rpc GetPushStatus(GetPushStatusRequest) returns (PushStatus) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
+      scopes: ["account.read"]
+    } };
     option (google.api.http) = { post: "/v1/account/push:status" body: "*" };
   }
 
@@ -355,7 +358,10 @@ service AccountService {
   rpc SetPushSubscription(SetPushSubscriptionRequest) returns (google.protobuf.Empty) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
+      scopes: ["account.write"]
+    } };
     option (sid.v1.common.retry) = {
       natural: "an endpoint is kept once: a repeat leaves the same subscription"
     };
@@ -367,7 +373,10 @@ service AccountService {
   rpc RemovePushSubscription(RemovePushSubscriptionRequest) returns (google.protobuf.Empty) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
     option idempotency_level = IDEMPOTENT;
-    option (sid.v1.common.access) = { protected: { credentials: [CREDENTIAL_KIND_OWN_SESSION] } };
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_OWN_SESSION, CREDENTIAL_KIND_ACCOUNT_API]
+      scopes: ["account.write"]
+    } };
     option (sid.v1.common.retry) = {
       natural: "removing a subscription that is gone changes nothing"
     };
