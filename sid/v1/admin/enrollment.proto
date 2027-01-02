@@ -6,6 +6,8 @@
 // The invite RPCs also admit a service authenticated with its own token for
 // the enrollment API that holds the invite action on that resource (built-in
 // role `invite-issuer`); a user's sign-in token never takes that path.
+// GetAcceptedInvitation is the application's own read of what its user
+// accepted, with the token of that user's sign-in.
 //
 // Arch doc: auth/enrollment-policy.md
 syntax = "proto3";
@@ -18,6 +20,7 @@ import "google/api/annotations.proto";
 import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/ids/ids.proto";
 
 // EnrollmentService manages registration gating policies, invite codes,
@@ -158,6 +161,36 @@ service EnrollmentService {
     } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/enrollment/platform-invitations" body: "*" };
+  }
+
+  // The invitation the user accepted in the sign-in this token comes from,
+  // with the data the application attached when it created it. The
+  // application asks with the access token of that authorization: it named
+  // the invitation in the request (OAuth2AuthorizeRequest.invite or
+  // .invitation), asked for the enrollment API as its `resource` and for this
+  // scope, and redeemed the code. The token names the one sign-in and the one
+  // invitation, so the request names neither; a token of the application's own
+  // (client credentials), or of another sign-in, reads nothing.
+  //
+  // The answer is the same for every read of that sign-in and for a later
+  // sign-in of the same user to the same application naming the same
+  // invitation: after a lost answer the application reads or signs in again
+  // and finds the same result. It lasts while the invitation can be used and,
+  // once it is used up, revoked or expired, for as long after the acceptance
+  // as this installation keeps the results of operations for a retry. Then
+  // the data is dropped for good: a read is NOT_FOUND and no later sign-in
+  // brings the result back, so the application stores what it needs when it
+  // first reads it. Accepting spends no use of the invite; a registration may
+  // have. NOT_FOUND, without telling why, when this sign-in accepted no
+  // invitation.
+  rpc GetAcceptedInvitation(google.protobuf.Empty) returns (AcceptedInvitation) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_DELEGATED]
+      scopes: ["enrollment.acceptance.read"]
+    } };
+    option (google.api.http) = { get: "/v1/enrollment/accepted-invitation" };
   }
 
   // ── Registration Analytics ──
@@ -477,6 +510,88 @@ message CreateInviteRequest {
   // and creates nothing; an unknown or inactive application is NOT_FOUND.
   // Absent: an invite to the installation itself.
   optional sid.v1.ids.ApplicationId application_id = 6;
+
+  // Whom the installation delivers the invitation to, itself and until the
+  // invite ends. Absent: nobody; the inviter shares the answered code or link.
+  // The invitation is delivered as a link, so a page must open it: as for
+  // application_id, without one the request is refused and creates nothing.
+  InviteDestination destination = 7;
+
+  // What the invited user is shown, kept with the invitation through every
+  // delivery. INVALID_ARGUMENT for a label that is not as InviteDisplay says.
+  // Absent: the user is shown the installation and the application.
+  sid.v1.common.InviteDisplay display = 8;
+
+  // Data of the application for itself, answered unchanged by
+  // GetAcceptedInvitation to the application the user accepted the invitation
+  // in, and to nobody else: this installation does not read it, shows it to no
+  // user and passes it to no other installation, and no other answer, list,
+  // message, link or token carries it. Present and empty is kept apart from
+  // absent. At most 4096 bytes, and only with application_id; otherwise
+  // INVALID_ARGUMENT with a violation of this field, and nothing is created.
+  //
+  // A service attaches it only for an application it acts for: beside the
+  // invite action on the enrollment API it holds that action on
+  // application_id (a role assignment scoped "application:<application_id>"),
+  // else PERMISSION_DENIED, the same for an unknown application.
+  optional bytes application_payload = 9;
+}
+
+// The invitation a user accepted in one sign-in to an application.
+message AcceptedInvitation {
+  // The invite, as CreateInvite answered it.
+  sid.v1.ids.InviteId invite_id = 1;
+
+  // The user who accepted it, as the `sub` of the ID Token this application
+  // receives for them. The application compares the two before it acts.
+  string subject = 2;
+
+  // CreateInviteRequest.application_payload exactly as it was sent; absent
+  // when none was.
+  optional bytes application_payload = 3;
+}
+
+// Whom an invitation is delivered to, and the only one it is for: shared or
+// forwarded, its code and link admit nobody else. A new account uses the invite
+// of an `email` destination by registering with that address and confirming it
+// with the code mailed during that registration; the invitation itself, its
+// link or its delivery confirms no address. An invite delivered to a username
+// is for the user who holds it and admits no new account by its code. The
+// destination is never part of a later answer. The answer to the creation says
+// that the delivery was accepted, not that it arrived: an unknown name and a
+// holder who cannot be reached are answered like any other.
+message InviteDestination {
+  // Exactly one. The inviter states in which scope a name is looked up: the
+  // same name can be held here and in the federation, and the server never
+  // chooses between the two. INVALID_ARGUMENT for an address or a name that
+  // is not well-formed.
+  oneof to {
+    // A mailbox. One installation delivers it, settled when the invite is
+    // created and kept through every retry: this one, or, when it is a member
+    // of the federation, the one the address's domain publishes, and the
+    // platform where it publishes none. That installation first notifies the
+    // application of the account that confirmed exactly this address, if the
+    // account allows it, and mails the address when no application took the
+    // notification or no account confirmed it.
+    //
+    // FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED), the same for every
+    // address, so a refusal never tells whether an account holds it: without
+    // an email provider where this installation delivers itself, even when it
+    // sends push notifications; and at a member of the federation that is not
+    // set up to reach the others.
+    string email = 1;
+
+    // A username of this installation, without a domain.
+    string local_username = 2;
+
+    // A username of the federation: `alice` is a global one, held at the
+    // platform; `alice#acme.example` is the one the organization serving that
+    // domain assigned. The holder's own SID installation finds them and
+    // chooses how to tell them; it is given the page to return to and never
+    // the code. FAILED_PRECONDITION (FEATURE_NOT_CONFIGURED) at an
+    // installation that is no member of the federation.
+    string federated_username = 3;
+  }
 }
 
 message ListInvitesRequest {

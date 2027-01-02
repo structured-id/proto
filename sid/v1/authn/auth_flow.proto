@@ -25,6 +25,7 @@ import "sid/v1/common/access.proto";
 import "sid/v1/common/maintenance.proto";
 import "sid/v1/common/operation.proto";
 import "sid/v1/common/claims.proto";
+import "sid/v1/common/types.proto";
 import "sid/v1/ids/ids.proto";
 
 service AuthFlowService {
@@ -168,6 +169,34 @@ message ConsentDetails {
   // again. The approval carries none of it; the browser presents it in the
   // operation the continuation leads to. Absent otherwise.
   HeldPresentation presentation = 14;
+  // The invitation the requesting site named, which was delivered to this
+  // user here, when the site would learn from the sign-in that the account it
+  // already knows holds the name or address it invited. The user decides that
+  // in `SubmitConsentRequest.link_invitation`, apart from the sign-in. Absent
+  // when nothing is asked: no such invitation, a first sign-in at that site's
+  // organization, or an address already disclosed to it. Only for
+  // AWAITING_CONSENT; `claims` may then be empty.
+  InvitationLink invitation = 15;
+}
+
+// An invitation the user may accept as the account signing in.
+message InvitationLink {
+  // The inviting installation, as it names itself.
+  string site_name = 1;
+  // The application the user is invited to, as that installation names it;
+  // empty for an invitation to the installation itself.
+  string application_name = 2;
+  // Who invites and to what, in the inviting application's words; absent when
+  // it gave none.
+  sid.v1.common.InviteDisplay display = 3;
+  // What the inviting site would learn belongs to this account: the name or
+  // address the invitation was sent to. Shown to the user only.
+  oneof destination {
+    // The email address invited, for example `alice@example.com`.
+    string email = 4;
+    // The username invited, as this installation holds it.
+    string username = 5;
+  }
 }
 
 // The opening of one field value at a Profile version's root, from which
@@ -299,6 +328,12 @@ message SubmitConsentRequest {
   // each against the same version and the source's confirmation before it
   // presents anything. Empty when nothing is confirmed.
   repeated FieldInclusion attested = 7;
+  // For an approval of a review that showed `ConsentDetails.invitation`,
+  // whether the user accepts the invitation as this account. False approves
+  // the sign-in alone: the site is told neither that the invitation is this
+  // account's nor that the user was asked. True where the review showed no
+  // invitation is INVALID_ARGUMENT. Ignored for a denial and a presentation.
+  bool link_invitation = 8;
 }
 
 // The user's choice for one reviewed claim.

@@ -81,8 +81,10 @@ enum ErrorReason {
   // Self-registration is restricted on this installation. ErrorInfo metadata
   // `requirement` names what is missing: `instance_claim` (the first
   // administrator's claim token), `admin_only` (only administrators create
-  // accounts), `invite` (an invite code), `email` (an email address) or
-  // `email_domain` (an address in an allowed domain).
+  // accounts), `invite` (an invite code), `email` (an email address),
+  // `email_domain` (an address in an allowed domain) or `verified_email` (the
+  // invited address, confirmed by StartEmailRegistration and
+  // VerifyEmailRegistration first).
   REGISTRATION_RESTRICTED = 23;
   // A state-changing browser call did not echo its session's CSRF token in
   // `x-csrf-token` (absent, repeated or another session's). The session is

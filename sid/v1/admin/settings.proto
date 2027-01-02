@@ -271,6 +271,29 @@ message InstallationAddresses {
   // the installation's cookie-owning endpoint, so a host on another site is
   // refused: a browser would not send it the session.
   string console_url = 3;
+  // The domains the installation answers for besides the hosts it is entered
+  // at, by domain. Empty where the hosting platform assigns the domains.
+  repeated ServedDomain served_domains = 4;
+}
+
+// A domain the installation answers for as a site of the federation, so that
+// `alice#acme.example` is found at `https://login.acme.example`. It is a
+// route: it proves no ownership of the domain and lets the installation issue
+// nothing. Another installation authenticates the host it finds under the
+// domain itself.
+message ServedDomain {
+  // The whole domain: lowercase, an internationalized name in its A-label
+  // form, without a final dot.
+  string domain = 1;
+  // The entry that serves it: exactly one of FederationSite.mounts. While the
+  // site's certificate does not list it, the domain is not answered for and
+  // no other entry takes its place.
+  string mount = 2;
+}
+
+message ServedDomains {
+  // Each domain once.
+  repeated ServedDomain domains = 1;
 }
 
 // The addresses to change; an absent field keeps its stored value.
@@ -281,6 +304,10 @@ message UpdateInstallationAddressesRequest {
   // A new console address (see InstallationAddresses.console_url); an empty
   // string restores the default.
   optional string console_url = 2;
+  // The domains to answer for (see InstallationAddresses.served_domains),
+  // replacing the stored ones whole; present and empty removes them. An
+  // entry that is no address this installation is entered at is refused.
+  ServedDomains served_domains = 3;
 }
 
 // ── Session cookie scope ──

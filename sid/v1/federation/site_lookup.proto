@@ -1,0 +1,50 @@
+// StructuredID site lookup: which site of the federation serves a DNS
+// domain, asked of the host the domain points to.
+//
+// Somebody is addressed as `alice#acme.example` or `alice@acme.example`. The
+// domain's SRV record `_structuredid._tcp.acme.example` names the host to ask;
+// without one the domain itself is asked at port 443. The caller
+// authenticates the host's TLS certificate for the domain, or for the SRV
+// target when DNSSEC proves the delegation (RFC 9525 §6.1).
+syntax = "proto3";
+
+package sid.v1.federation;
+
+import "sid/v1/common/access.proto";
+import "sid/v1/common/maintenance.proto";
+
+// SiteLookupService is served at the gRPC root of every host an installation
+// is reached at: the caller does not know the site's address yet.
+service SiteLookupService {
+  // The one site that serves the domain now. Two refusals are
+  // FAILED_PRECONDITION, told apart by the type of their violation:
+  // DOMAIN_NOT_SERVED where no site of this host answers for the domain, and
+  // DOMAIN_ENTRY_UNDETERMINED where one does and no single certified address
+  // can be named, which leaves the domain to no other site of the host.
+  // While a certificate's status cannot be read, or a site of the host that
+  // could hold the domain does not answer, the answer is UNAVAILABLE. No
+  // refusal says that the domain publishes no site. Only the domain is asked
+  // for: neither whom a message is for nor what it says belongs here.
+  rpc FindSite(FindSiteRequest) returns (FindSiteResponse) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = {open: "the domain's owner points everybody here; the answer is the site's public address and certificate"};
+  }
+}
+
+message FindSiteRequest {
+  // The whole domain after `#` or `@`, never its registrable parent:
+  // lowercase, an internationalized name in its A-label form, without a
+  // final dot.
+  string domain = 1;
+}
+
+message FindSiteResponse {
+  // The site's entry for the domain: an exact https URL, its path included.
+  // The certificate below must list it.
+  string mount = 1;
+  // The site's participant certificate (DER).
+  bytes certificate = 2;
+  // The certificates above it (DER), its issuer first.
+  repeated bytes chain = 3;
+}

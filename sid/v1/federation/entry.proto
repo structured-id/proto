@@ -292,6 +292,12 @@ message StartFederatedEntryRequest {
   // authorization endpoint names it: this issuer's authorization endpoint
   // with the reference of the request it kept.
   string rd = 3;
+  // The invitation of this installation the user arrived with, as the page a
+  // delivered notice opens names it. A reference, not a right: it admits a
+  // new account only when the issuer confirms that the identity signing in is
+  // the one the notice was delivered to. Absent for any other entry; an
+  // invitation that cannot be used changes nothing about the sign-in.
+  sid.v1.ids.InviteId invitation = 4;
 }
 
 // The issuer's return to the registered redirect URI, as its query carries

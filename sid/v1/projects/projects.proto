@@ -96,7 +96,9 @@ message ApplicationPages {
   // The page an invite link opens, with `invite`. It may be the registration
   // page.
   string invitation_path = 5;
-  // The page an emailed sign-in link opens, with `session` and `token`.
+  // The page an emailed sign-in link opens, with `session` and `token`. The
+  // answer it receives sets the session cookie, so it must be on the same site
+  // as `sign_in_path` must.
   string magic_link_path = 6;
   // Where a user returns after an action completed on the issuer's own page.
   // It receives no parameters: never a proof or a session.

@@ -131,8 +131,11 @@ message RoleAssignment {
 
   // Optional scope (resource constraint): e.g. "project:<uuid>", or
   // "oauth_resource:<resource_id>" for one registered protected resource
-  // (its issuer is the resource's). The token inspector role is assigned
-  // only with a protected-resource scope.
+  // (its issuer is the resource's), or "application:<application_id>" for
+  // one application. The token inspector role is assigned only with a
+  // protected-resource scope. A role with the invite actions is assigned with
+  // either: on the enrollment API it lets a service call the invite methods,
+  // on an application it lets that service act in that application's name.
   optional string scope = 8;
 
   // Optional expiry (temporary role).
