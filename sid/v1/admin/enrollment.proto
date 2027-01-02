@@ -174,10 +174,15 @@ service EnrollmentService {
   //
   // The answer is the same for every read of that sign-in and for a later
   // sign-in of the same user to the same application naming the same
-  // invitation, even once it is used up, revoked or expired: after a lost
-  // answer the application reads or signs in again and finds the same result.
-  // Accepting spends no use of the invite; a registration may have. NOT_FOUND,
-  // without telling why, when this sign-in accepted no invitation.
+  // invitation: after a lost answer the application reads or signs in again
+  // and finds the same result. It lasts while the invitation can be used and,
+  // once it is used up, revoked or expired, for as long after the acceptance
+  // as this installation keeps the results of operations for a retry. Then
+  // the data is dropped for good: a read is NOT_FOUND and no later sign-in
+  // brings the result back, so the application stores what it needs when it
+  // first reads it. Accepting spends no use of the invite; a registration may
+  // have. NOT_FOUND, without telling why, when this sign-in accepted no
+  // invitation.
   rpc GetAcceptedInvitation(google.protobuf.Empty) returns (AcceptedInvitation) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
