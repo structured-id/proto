@@ -16,8 +16,8 @@ import "sid/v1/common/maintenance.proto";
 // SiteLookupService is served at the gRPC root of every host an installation
 // is reached at: the caller does not know the site's address yet.
 service SiteLookupService {
-  // The one site that serves the domain now. Two refusals are
-  // FAILED_PRECONDITION, told apart by the type of their violation:
+  // Which entry here serves the domain: the one site among those this host
+  // serves, never one found elsewhere. Two refusals are FAILED_PRECONDITION, told apart by the type of their violation:
   // DOMAIN_NOT_SERVED where no site of this host answers for the domain, and
   // DOMAIN_ENTRY_UNDETERMINED where one does and no single certified address
   // can be named, which leaves the domain to no other site of the host.
@@ -25,21 +25,21 @@ service SiteLookupService {
   // could hold the domain does not answer, the answer is UNAVAILABLE. No
   // refusal says that the domain publishes no site. Only the domain is asked
   // for: neither whom a message is for nor what it says belongs here.
-  rpc FindSite(FindSiteRequest) returns (FindSiteResponse) {
+  rpc ResolveServedDomain(ResolveServedDomainRequest) returns (ResolveServedDomainResponse) {
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (sid.v1.common.access) = {open: "the domain's owner points everybody here; the answer is the site's public address and certificate"};
   }
 }
 
-message FindSiteRequest {
+message ResolveServedDomainRequest {
   // The whole domain after `#` or `@`, never its registrable parent:
   // lowercase, an internationalized name in its A-label form, without a
   // final dot.
   string domain = 1;
 }
 
-message FindSiteResponse {
+message ResolveServedDomainResponse {
   // The site's entry for the domain: an exact https URL, its path included.
   // The certificate below must list it.
   string mount = 1;
