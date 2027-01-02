@@ -557,7 +557,11 @@ service AuthService {
   // (ALREADY_EXISTS, EMAIL_ALREADY_REGISTERED). A page no passkey can be
   // created at is refused before that (FAILED_PRECONDITION,
   // FEATURE_NOT_CONFIGURED), unless the code of an invite delivered to this
-  // address is presented, whose registration can finish with a password.
+  // address is presented, whose registration can finish with a password. A
+  // page whose browser drops the cookie the registration's context is held
+  // in is refused the same way with any code, by a start and by a verify:
+  // it sends the user with the invite to the installation's own page
+  // (PublicUiSettings.passkey_pages).
   rpc StartEmailRegistration(StartEmailRegistrationRequest) returns (StartEmailRegistrationResponse) {
     option (sid.v1.common.access) = { open: "self-registration: admitted by the enrollment policy and the registration's own state" };
     option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_CHANGE;
