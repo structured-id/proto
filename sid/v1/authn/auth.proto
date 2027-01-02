@@ -1326,6 +1326,19 @@ message OAuth2AuthorizeRequest {
   // parameters, and keeps it with the sign-in. Bounded in size; a
   // malformed value is refused with `invalid_request`.
   optional string claims = 16;
+  // The invitation the user came to the application with, exactly as the
+  // application's invitation page received it: `invite` is the code of an
+  // invite's link, `invitation` the reference of a delivered notice. The
+  // application repeats the one it received, so the sign-in this request
+  // leads to accepts that invitation (EnrollmentService.
+  // GetAcceptedInvitation). They select it and prove nothing: it is accepted
+  // only when it is for this client's application and for the user signed in,
+  // who decides first whether the application may learn that the invited name
+  // or address is theirs. Otherwise the sign-in goes on as it does without
+  // them, and no answer tells why nothing was accepted. Only one is read,
+  // `invitation` when both are sent.
+  optional string invite = 17;
+  optional string invitation = 18;
 }
 
 message OAuth2AuthorizeResponse {

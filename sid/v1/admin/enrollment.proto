@@ -6,6 +6,8 @@
 // The invite RPCs also admit a service authenticated with its own token for
 // the enrollment API that holds the invite action on that resource (built-in
 // role `invite-issuer`); a user's sign-in token never takes that path.
+// GetAcceptedInvitation is the application's own read of what its user
+// accepted, with the token of that user's sign-in.
 //
 // Arch doc: auth/enrollment-policy.md
 syntax = "proto3";
@@ -159,6 +161,31 @@ service EnrollmentService {
     } };
     option (sid.v1.common.retry) = { keyed: true };
     option (google.api.http) = { post: "/v1/admin/enrollment/platform-invitations" body: "*" };
+  }
+
+  // The invitation the user accepted in the sign-in this token comes from,
+  // with the data the application attached when it created it. The
+  // application asks with the access token of that authorization: it named
+  // the invitation in the request (OAuth2AuthorizeRequest.invite or
+  // .invitation), asked for the enrollment API as its `resource` and for this
+  // scope, and redeemed the code. The token names the one sign-in and the one
+  // invitation, so the request names neither; a token of the application's own
+  // (client credentials), or of another sign-in, reads nothing.
+  //
+  // The answer is the same for every read of that sign-in and for a later
+  // sign-in of the same user to the same application naming the same
+  // invitation, even once it is used up, revoked or expired: after a lost
+  // answer the application reads or signs in again and finds the same result.
+  // Accepting spends no use of the invite; a registration may have. NOT_FOUND,
+  // without telling why, when this sign-in accepted no invitation.
+  rpc GetAcceptedInvitation(google.protobuf.Empty) returns (AcceptedInvitation) {
+    option (sid.v1.common.maintenance) = MAINTENANCE_PURPOSE_READ;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (sid.v1.common.access) = { protected: {
+      credentials: [CREDENTIAL_KIND_DELEGATED]
+      scopes: ["enrollment.acceptance.read"]
+    } };
+    option (google.api.http) = { get: "/v1/enrollment/accepted-invitation" };
   }
 
   // ── Registration Analytics ──
@@ -489,6 +516,34 @@ message CreateInviteRequest {
   // delivery. INVALID_ARGUMENT for a label that is not as InviteDisplay says.
   // Absent: the user is shown the installation and the application.
   sid.v1.common.InviteDisplay display = 8;
+
+  // Data of the application for itself, answered unchanged by
+  // GetAcceptedInvitation to the application the user accepted the invitation
+  // in, and to nobody else: this installation does not read it, shows it to no
+  // user and passes it to no other installation, and no other answer, list,
+  // message, link or token carries it. Present and empty is kept apart from
+  // absent. At most 4096 bytes, and only with application_id; otherwise
+  // INVALID_ARGUMENT with a violation of this field, and nothing is created.
+  //
+  // A service attaches it only for an application it acts for: beside the
+  // invite action on the enrollment API it holds that action on
+  // application_id (a role assignment scoped "application:<application_id>"),
+  // else PERMISSION_DENIED, the same for an unknown application.
+  optional bytes application_payload = 9;
+}
+
+// The invitation a user accepted in one sign-in to an application.
+message AcceptedInvitation {
+  // The invite, as CreateInvite answered it.
+  sid.v1.ids.InviteId invite_id = 1;
+
+  // The user who accepted it, as the `sub` of the ID Token this application
+  // receives for them. The application compares the two before it acts.
+  string subject = 2;
+
+  // CreateInviteRequest.application_payload exactly as it was sent; absent
+  // when none was.
+  optional bytes application_payload = 3;
 }
 
 // Whom an invitation is delivered to, and the only one it is for: shared or
