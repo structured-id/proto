@@ -78,6 +78,11 @@ buf breaking --against '.git#branch=main'
 Package `sid.v1`. Removed fields and values are kept as `reserved`; a change
 that breaks the wire contract is marked as breaking in its commit.
 
+## Funding
+
+[Donate to Structured World](https://sw.foundation/donate?repo=structured-id%2Fproto)
+to support open source development.
+
 ## License
 
 Apache 2.0. The proto definitions are licensed under Apache 2.0 to allow
